@@ -1,0 +1,4895 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#4F46E5" />
+  <meta name="description" content="CampusPulse — Minimal smart class & practical attendance tracker for iPhone, Android, and Web." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="CampusPulse" />
+  
+  <link rel="icon" type="image/png" href="data:image/png;base64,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" />
+  
+  <title>CampusPulse</title>
+  <style>
+:root {
+  --bg: #f5f7fb;
+  --surface: #ffffff;
+  --surface-alt: #edf1f7;
+  --text: #0f172a;
+  --text-muted: #64748b;
+  --border: #e4e9f2;
+  --border-strong: #cbd5e1;
+
+  --primary: #4f46e5;
+  --primary-deep: #312e81;
+  --primary-soft: #eef2ff;
+  --primary-on-soft: #1e1b4b;
+
+  --mint: #10b981;
+  --mint-soft: #d1fae5;
+  --mint-on-soft: #064e3b;
+
+  --sky: #0ea5e9;
+  --amber: #f59e0b;
+  --orange: #f97316;
+  --red: #ef4444;
+  --purple: #8b5cf6;
+
+  --shadow-sm: 0 2px 10px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 12px 32px rgba(49, 46, 129, 0.14);
+  --radius-lg: 20px;
+  --radius-md: 14px;
+  --radius-sm: 10px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #090d16;
+    --surface: #111827;
+    --surface-alt: #1e293b;
+    --text: #f1f5f9;
+    --text-muted: #94a3b8;
+    --border: #1f2937;
+    --border-strong: #334155;
+    --primary: #818cf8;
+    --primary-deep: #312e81;
+    --primary-soft: rgba(79, 70, 229, 0.22);
+    --primary-on-soft: #e0e7ff;
+    --mint: #34d399;
+    --mint-soft: rgba(16, 185, 129, 0.2);
+    --mint-on-soft: #d1fae5;
+    --shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.35);
+    --shadow-md: 0 14px 36px rgba(0, 0, 0, 0.55);
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg: #090d16;
+  --surface: #111827;
+  --surface-alt: #1e293b;
+  --text: #f1f5f9;
+  --text-muted: #94a3b8;
+  --border: #1f2937;
+  --border-strong: #334155;
+  --primary: #818cf8;
+  --primary-deep: #312e81;
+  --primary-soft: rgba(79, 70, 229, 0.22);
+  --primary-on-soft: #e0e7ff;
+  --mint: #34d399;
+  --mint-soft: rgba(16, 185, 129, 0.2);
+  --mint-on-soft: #d1fae5;
+  --shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 14px 36px rgba(0, 0, 0, 0.55);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior-y: contain;
+}
+
+button, input, select, textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  border: none;
+  background: none;
+}
+
+/* Splash Screen */
+.splash-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  background: linear-gradient(145deg, #312e81 0%, #4f46e5 55%, #0ea5e9 100%);
+  color: #ffffff;
+  transition: opacity 0.42s var(--ease-spring), transform 0.42s var(--ease-spring);
+}
+
+.splash-overlay.hide {
+  opacity: 0;
+  transform: scale(1.04);
+  pointer-events: none;
+}
+
+.splash-logo {
+  width: 88px;
+  height: 88px;
+  border-radius: 24px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.28);
+  animation: pulsePop 0.7s var(--ease-spring) both;
+}
+
+.splash-title {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.6px;
+}
+
+.splash-sub {
+  font-size: 13px;
+  opacity: 0.85;
+}
+
+@keyframes pulsePop {
+  from { opacity: 0; transform: scale(0.76) translateY(14px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes viewEnter {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes barGrow {
+  from { width: 0%; }
+}
+
+/* Shell */
+.app-shell {
+  min-height: 100dvh;
+  max-width: 520px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  padding-top: var(--safe-top);
+}
+
+.main-scroll {
+  flex: 1;
+  padding: 16px 16px calc(92px + var(--safe-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  animation: viewEnter 0.3s var(--ease-spring);
+}
+
+.auth-scroll {
+  min-height: 100dvh;
+  max-width: 460px;
+  margin: 0 auto;
+  padding: calc(24px + var(--safe-top)) 18px calc(28px + var(--safe-bottom));
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+  animation: viewEnter 0.35s var(--ease-spring);
+}
+
+/* Cards & Typography */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.16s var(--ease-spring), border-color 0.16s ease;
+}
+
+.card.clickable:active {
+  transform: scale(0.985);
+}
+
+.card-sky {
+  background: rgba(14, 165, 233, 0.09);
+  border-color: rgba(14, 165, 233, 0.28);
+}
+
+.card-danger-soft {
+  background: rgba(239, 68, 68, 0.08);
+  border-color: rgba(239, 68, 68, 0.28);
+}
+
+.card-primary-soft {
+  background: var(--primary-soft);
+  border-color: rgba(79, 70, 229, 0.22);
+}
+
+.hero-card {
+  background: linear-gradient(135deg, #312e81 0%, #4f46e5 65%, #3730a3 100%);
+  color: #ffffff;
+  border-radius: 22px;
+  padding: 18px;
+  border: none;
+  box-shadow: var(--shadow-md);
+}
+
+.h1 {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+  margin: 0;
+}
+
+.h2 {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+  margin: 0;
+}
+
+.h3 {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.muted {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.micro {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.row-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.flex-1 {
+  flex: 1;
+  min-width: 0;
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.grid-5 {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 15px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  transition: transform 0.14s var(--ease-spring), opacity 0.15s ease, background 0.15s ease;
+}
+
+.btn:active {
+  transform: scale(0.96);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: #ffffff;
+}
+
+.btn-outline {
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.btn-ghost {
+  background: var(--surface-alt);
+  color: var(--text);
+}
+
+.btn-danger {
+  background: var(--red);
+  color: #ffffff;
+}
+
+.btn-danger-outline {
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  color: var(--red);
+  background: transparent;
+}
+
+.btn-sm {
+  padding: 7px 11px;
+  font-size: 12.5px;
+  border-radius: 10px;
+}
+
+.btn-block {
+  width: 100%;
+}
+
+.icon-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-alt);
+  color: var(--text);
+}
+
+.icon-btn:active {
+  transform: scale(0.93);
+}
+
+/* Badges & Pills */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.hero-pill {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.chip-scroll {
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+
+.chip-scroll::-webkit-scrollbar { display: none; }
+
+.chip-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.chip {
+  padding: 7px 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text-muted);
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.chip.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
+}
+
+.segmented {
+  display: flex;
+  background: var(--surface-alt);
+  padding: 4px;
+  border-radius: 14px;
+  gap: 4px;
+}
+
+.segmented button {
+  flex: 1;
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+  transition: all 0.2s var(--ease-spring);
+}
+
+.segmented button.active {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Quick P/A/C/R/E Buttons */
+.quick-row {
+  display: flex;
+  gap: 6px;
+}
+
+.quick-btn {
+  flex: 1;
+  min-width: 34px;
+  height: 32px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-alt);
+  color: var(--text);
+  transition: transform 0.12s var(--ease-spring), background 0.15s ease;
+}
+
+.quick-btn:active { transform: scale(0.92); }
+.quick-btn.selected {
+  color: #ffffff;
+  border-color: transparent;
+}
+
+/* Rings & Progress Bars */
+.ring-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ring-wrap svg {
+  transform: rotate(-90deg);
+}
+
+.ring-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.1;
+}
+
+.bar-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.55s var(--ease-spring);
+  animation: barGrow 0.55s var(--ease-spring);
+}
+
+/* Inputs & Forms */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.field label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.input, .select {
+  width: 100%;
+  padding: 11px 13px;
+  border-radius: 12px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+.input:focus, .select:focus {
+  border-color: var(--primary);
+}
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13.5px;
+}
+
+.divider {
+  height: 1px;
+  background: var(--border);
+  margin: 4px 0;
+}
+
+/* Calendar Grid */
+.cal-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+}
+
+.cal-cell {
+  aspect-ratio: 1;
+  border-radius: 11px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 13px;
+  font-weight: 600;
+  border: 1px solid transparent;
+  position: relative;
+  transition: transform 0.12s var(--ease-spring), background 0.15s ease;
+}
+
+.cal-cell:active { transform: scale(0.92); }
+.cal-cell.sunday { background: rgba(14, 165, 233, 0.12); color: var(--sky); }
+.cal-cell.holiday { background: rgba(16, 185, 129, 0.14); color: var(--mint); }
+.cal-cell.today { border-color: var(--primary); }
+.cal-cell.selected {
+  background: var(--primary) !important;
+  color: #ffffff !important;
+  border-color: var(--primary);
+}
+
+.cal-dots {
+  display: flex;
+  gap: 2px;
+  height: 5px;
+}
+
+.cal-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+}
+
+/* Bottom Navigation */
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 520px;
+  padding: 8px 12px calc(10px + var(--safe-bottom));
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-top: 1px solid var(--border);
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  z-index: 60;
+}
+
+.nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 6px 4px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.nav-item.active {
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+
+/* Modal / Bottom Sheet */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  animation: fadeIn 0.18s ease;
+}
+
+@media (min-width: 540px) {
+  .modal-backdrop { align-items: center; padding: 16px; }
+}
+
+.modal-sheet {
+  width: 100%;
+  max-width: 500px;
+  max-height: 88dvh;
+  overflow-y: auto;
+  background: var(--surface);
+  border-top-left-radius: 24px;
+  border-top-right-radius: 24px;
+  padding: 18px 18px calc(22px + var(--safe-bottom));
+  box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.25);
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  animation: sheetUp 0.26s var(--ease-spring);
+}
+
+@media (min-width: 540px) {
+  .modal-sheet { border-radius: 22px; }
+}
+
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sheetUp {
+  from { opacity: 0; transform: translateY(34px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Toast Pill */
+.toast {
+  position: fixed;
+  bottom: calc(82px + var(--safe-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 150;
+  background: #0f172a;
+  color: #ffffff;
+  padding: 10px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+  max-width: 90vw;
+  text-align: center;
+  animation: viewEnter 0.22s var(--ease-spring);
+}
+
+.metric-box {
+  background: var(--surface-alt);
+  border-radius: 12px;
+  padding: 8px 4px;
+  text-align: center;
+}
+
+.preview-img {
+  width: 100%;
+  max-height: 240px;
+  object-fit: contain;
+  border-radius: 12px;
+  background: var(--surface-alt);
+}
+
+.color-swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 2px solid transparent;
+}
+
+.color-swatch.active {
+  border-color: var(--text);
+  transform: scale(1.12);
+}
+
+.avatar-circle {
+  width: 50px;
+  height: 50px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-weight: 700;
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+</style>
+</head>
+<body>
+  <div id="splash" class="splash-overlay">
+    <div class="splash-logo splash-logo-slot"></div>
+    <div class="splash-title">CampusPulse</div>
+    <div class="splash-sub">Track attendance smarter</div>
+  </div>
+  <div id="app"></div>
+  <div id="modalRoot"></div>
+  <div id="toastRoot"></div>
+  <script type="module">
+// --- js/domain/models.js ---
+const ClassType = Object.freeze({
+  THEORY: { code: 'theory', label: 'Theory', shortLabel: 'TH' },
+  PRACTICAL: { code: 'practical', label: 'Practical', shortLabel: 'PR' },
+});
+function classTypeFromCode(code) {
+  const clean = String(code || '').toLowerCase();
+  return clean === 'practical' || clean === 'lab' ? ClassType.PRACTICAL : ClassType.THEORY;
+}
+const AttendanceStatus = Object.freeze({
+  PRESENT: { code: 'present', label: 'Present', shortCode: 'P', color: '#10B981' },
+  ABSENT: { code: 'absent', label: 'Absent', shortCode: 'A', color: '#EF4444' },
+  CANCELLED: { code: 'cancelled', label: 'Cancelled', shortCode: 'C', color: '#64748B' },
+  REPLACED: { code: 'replaced', label: 'Replaced by Other Subject', shortCode: 'R', color: '#F59E0B' },
+  EXTRA_CLASS: { code: 'extra_class', label: 'Extra Class', shortCode: 'E', color: '#4F46E5' },
+});
+const ALL_STATUSES = [
+  AttendanceStatus.PRESENT,
+  AttendanceStatus.ABSENT,
+  AttendanceStatus.CANCELLED,
+  AttendanceStatus.REPLACED,
+  AttendanceStatus.EXTRA_CLASS,
+];
+function statusesForClassType(classType) {
+  const code = typeof classType === 'string' ? classType : classType?.code;
+  if (code === ClassType.PRACTICAL.code) {
+    return [AttendanceStatus.PRESENT, AttendanceStatus.ABSENT, AttendanceStatus.CANCELLED];
+  }
+  return ALL_STATUSES;
+}
+function statusFromCode(code) {
+  const clean = String(code || '').toLowerCase();
+  return ALL_STATUSES.find((s) => s.code === clean) || AttendanceStatus.PRESENT;
+}
+const StatusBand = Object.freeze({
+  UNSTARTED: { key: 'UNSTARTED', label: 'No Logs', color: '#64748B' },
+  SAFE: { key: 'SAFE', label: 'Safe', color: '#10B981' },
+  BORDERLINE: { key: 'BORDERLINE', label: 'On Edge', color: '#F59E0B' },
+  WARNING: { key: 'WARNING', label: 'Below Target', color: '#F97316' },
+  CRITICAL: { key: 'CRITICAL', label: 'Shortage', color: '#EF4444' },
+});
+const HolidayKind = Object.freeze({
+  NATIONAL: { code: 'national', label: 'National Holiday', color: '#4F46E5' },
+  LOCAL: { code: 'local', label: 'Western Odisha / Local', color: '#10B981' },
+  CUSTOM: { code: 'custom', label: 'College / Custom', color: '#8B5CF6' },
+  SUNDAY: { code: 'sunday', label: 'Sunday • Weekly Holiday', color: '#0EA5E9' },
+});
+function holidayKindFromCode(code) {
+  return Object.values(HolidayKind).find((k) => k.code === code) || HolidayKind.LOCAL;
+}
+const HolidayRegion = Object.freeze({
+  WESTERN_ODISHA: {
+    code: 'WESTERN_ODISHA',
+    label: 'Western Odisha (Local + National)',
+    calendarId: 'en.indian%23holiday%40group.v.calendar.google.com',
+  },
+  IN: {
+    code: 'IN',
+    label: 'India (National)',
+    calendarId: 'en.indian%23holiday%40group.v.calendar.google.com',
+  },
+  US: {
+    code: 'US',
+    label: 'United States',
+    calendarId: 'en.usa%23holiday%40group.v.calendar.google.com',
+  },
+  GB: {
+    code: 'GB',
+    label: 'United Kingdom',
+    calendarId: 'en.uk%23holiday%40group.v.calendar.google.com',
+  },
+  CA: {
+    code: 'CA',
+    label: 'Canada',
+    calendarId: 'en.canadian%23holiday%40group.v.calendar.google.com',
+  },
+  AU: {
+    code: 'AU',
+    label: 'Australia',
+    calendarId: 'en.australian%23holiday%40group.v.calendar.google.com',
+  },
+});
+function holidayRegionFromCode(code) {
+  const clean = String(code || '').toUpperCase();
+  return Object.values(HolidayRegion).find((r) => r.code === clean) || HolidayRegion.WESTERN_ODISHA;
+}
+const SubjectColorPalette = [
+  '#4F46E5', // Aurora Indigo
+  '#10B981', // Mint Emerald
+  '#0EA5E9', // Sky
+  '#8B5CF6', // Violet
+  '#F59E0B', // Amber
+  '#EC4899', // Rose
+  '#0D9488', // Teal
+  '#475569', // Graphite
+];
+
+
+// --- js/domain/dateUtils.js ---
+const DAY_NAMES_SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const MONTH_NAMES_FULL = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+];
+const MONTH_NAMES_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function pad2(n) {
+  return String(n).padStart(2, '0');
+}
+function todayIso(now = new Date()) {
+  return `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
+}
+function nowIsoTimestamp(now = new Date()) {
+  return now.toISOString();
+}
+function parseIsoDate(iso) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(iso || ''))) return null;
+  const [y, m, d] = iso.split('-').map(Number);
+  if (m < 1 || m > 12 || d < 1 || d > 31) return null;
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() + 1 !== m || dt.getUTCDate() !== d) {
+    return null;
+  }
+  return { year: y, month: m, day: d };
+}
+function isValidIsoDate(iso) {
+  return parseIsoDate(iso) !== null;
+}
+
+/** 1=Mon .. 7=Sun */
+function dayOfWeekMon1ToSun7(iso) {
+  const p = parseIsoDate(iso);
+  if (!p) return 1;
+  const jsDow = new Date(Date.UTC(p.year, p.month - 1, p.day)).getUTCDay(); // 0=Sun..6=Sat
+  return jsDow === 0 ? 7 : jsDow;
+}
+function shortWeekdayLabel(dowMon1ToSun7) {
+  return DAY_NAMES_SHORT[(dowMon1ToSun7 - 1 + 7) % 7];
+}
+function addDays(iso, delta) {
+  const p = parseIsoDate(iso);
+  if (!p) return iso;
+  const dt = new Date(Date.UTC(p.year, p.month - 1, p.day + delta));
+  return `${dt.getUTCFullYear()}-${pad2(dt.getUTCMonth() + 1)}-${pad2(dt.getUTCDate())}`;
+}
+function daysInMonth(year, month) {
+  return new Date(Date.UTC(year, month, 0)).getUTCDate();
+}
+
+/** Builds 42-cell Sunday-first month grid */
+function buildSundayFirstMonthGrid(year, month) {
+  const firstIso = `${year}-${pad2(month)}-01`;
+  const firstDowMon1 = dayOfWeekMon1ToSun7(firstIso); // 1=Mon..7=Sun
+  const leadingBlanks = firstDowMon1 === 7 ? 0 : firstDowMon1;
+  const totalDays = daysInMonth(year, month);
+  const cells = [];
+  for (let i = 0; i < 42; i++) {
+    const dayNum = i - leadingBlanks + 1;
+    if (dayNum >= 1 && dayNum <= totalDays) {
+      cells.push(`${year}-${pad2(month)}-${pad2(dayNum)}`);
+    } else {
+      cells.push(null);
+    }
+  }
+  return cells;
+}
+function formatDisplayDate(iso) {
+  const p = parseIsoDate(iso);
+  if (!p) return iso;
+  const dow = shortWeekdayLabel(dayOfWeekMon1ToSun7(iso));
+  return `${dow}, ${p.day} ${MONTH_NAMES_SHORT[p.month - 1]} ${p.year}`;
+}
+function formatShortDate(iso) {
+  const p = parseIsoDate(iso);
+  if (!p) return iso;
+  return `${p.day} ${MONTH_NAMES_SHORT[p.month - 1]}`;
+}
+function formatMonthTitle(year, month) {
+  return `${MONTH_NAMES_FULL[(month - 1 + 12) % 12]} ${year}`;
+}
+
+
+// --- js/domain/passwordHasher.js ---
+function toHex(bytes) {
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/**
+ * Pure-JS SHA-256 fallback in case `crypto.subtle` is unavailable (e.g. insecure non-localhost HTTP context).
+ */
+function sha256FallbackBytes(inputBytes) {
+  const K = new Uint32Array([
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+  ]);
+  const H = new Uint32Array([
+    0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
+    0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
+  ]);
+  const l = inputBytes.length;
+  const bitLen = l * 8;
+  const paddedLen = Math.ceil((l + 9) / 64) * 64;
+  const padded = new Uint8Array(paddedLen);
+  padded.set(inputBytes);
+  padded[l] = 0x80;
+  const view = new DataView(padded.buffer);
+  view.setUint32(paddedLen - 4, bitLen >>> 0, false);
+  view.setUint32(paddedLen - 8, Math.floor(bitLen / 0x100000000), false);
+
+  const w = new Uint32Array(64);
+  const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+
+  for (let off = 0; off < paddedLen; off += 64) {
+    for (let i = 0; i < 16; i++) w[i] = view.getUint32(off + i * 4, false);
+    for (let i = 16; i < 64; i++) {
+      const s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+      const s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+    }
+    let [a, b, c, d, e, f, g, h] = H;
+    for (let i = 0; i < 64; i++) {
+      const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+      const ch = (e & f) ^ (~e & g);
+      const temp1 = (h + S1 + ch + K[i] + w[i]) >>> 0;
+      const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const temp2 = (S0 + maj) >>> 0;
+      h = g; g = f; f = e; e = (d + temp1) >>> 0;
+      d = c; c = b; b = a; a = (temp1 + temp2) >>> 0;
+    }
+    H[0] = (H[0] + a) >>> 0; H[1] = (H[1] + b) >>> 0;
+    H[2] = (H[2] + c) >>> 0; H[3] = (H[3] + d) >>> 0;
+    H[4] = (H[4] + e) >>> 0; H[5] = (H[5] + f) >>> 0;
+    H[6] = (H[6] + g) >>> 0; H[7] = (H[7] + h) >>> 0;
+  }
+  const out = new Uint8Array(32);
+  const outView = new DataView(out.buffer);
+  for (let i = 0; i < 8; i++) outView.setUint32(i * 4, H[i], false);
+  return out;
+}
+
+async function sha256Bytes(bytes) {
+  if (globalThis.crypto?.subtle) {
+    const buf = await globalThis.crypto.subtle.digest('SHA-256', bytes);
+    return new Uint8Array(buf);
+  }
+  return sha256FallbackBytes(bytes);
+}
+function generateSalt() {
+  const bytes = new Uint8Array(16);
+  if (globalThis.crypto?.getRandomValues) {
+    globalThis.crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < 16; i++) bytes[i] = Math.floor(Math.random() * 256);
+  }
+  return toHex(bytes);
+}
+async function hashPassword(password, salt) {
+  const enc = new TextEncoder();
+  let digest = await sha256Bytes(enc.encode(`${salt}:${password}`));
+  for (let i = 0; i < 2000; i++) {
+    digest = await sha256Bytes(digest);
+  }
+  return toHex(digest);
+}
+async function verifyPassword(password, salt, expectedHex) {
+  const actual = await hashPassword(password, salt);
+  if (actual.length !== expectedHex.length) return false;
+  let diff = 0;
+  for (let i = 0; i < actual.length; i++) {
+    diff |= actual.charCodeAt(i) ^ expectedHex.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+
+// --- js/domain/attendanceCalculator.js ---
+function normalizeTargetPercent(targetPercent) {
+  const n = Number(targetPercent);
+  if (!Number.isFinite(n)) return 80.0;
+  const clamped = Math.max(1.0, Math.min(100.0, n));
+  return Math.round(clamped * 100) / 100;
+}
+function calculateMetrics(logs, targetPercent = 80.0, filterType = null) {
+  const target = normalizeTargetPercent(targetPercent);
+  const filterCode = typeof filterType === 'string' ? filterType : filterType?.code || null;
+  const filtered = filterCode ? logs.filter((l) => l.classType === filterCode) : logs;
+
+  let presentCount = 0;
+  let absentCount = 0;
+  let cancelledCount = 0;
+  let replacedCount = 0;
+  let extraClassCount = 0;
+
+  for (const log of filtered) {
+    switch (log.status) {
+      case AttendanceStatus.PRESENT.code:
+        presentCount++;
+        break;
+      case AttendanceStatus.ABSENT.code:
+        absentCount++;
+        break;
+      case AttendanceStatus.CANCELLED.code:
+        cancelledCount++;
+        break;
+      case AttendanceStatus.REPLACED.code:
+        replacedCount++;
+        break;
+      case AttendanceStatus.EXTRA_CLASS.code:
+        extraClassCount++;
+        break;
+      default:
+        break;
+    }
+  }
+
+  const attended = presentCount + extraClassCount;
+  const conducted = presentCount + extraClassCount + absentCount;
+
+  const isPractical = filterCode === ClassType.PRACTICAL.code;
+  const singularUnit = isPractical ? 'practical' : 'class';
+  const pluralUnit = isPractical ? 'practicals' : 'classes';
+
+  const projection = projectTargetMetrics(attended, conducted, target, singularUnit, pluralUnit);
+  return {
+    ...projection,
+    presentCount,
+    absentCount,
+    cancelledCount,
+    replacedCount,
+    extraClassCount,
+  };
+}
+function projectTargetMetrics(
+  attendedCount,
+  conductedCount,
+  targetPercent = 80.0,
+  singularUnit = 'class',
+  pluralUnit = 'classes'
+) {
+  const target = normalizeTargetPercent(targetPercent);
+  const targetBp = Math.round(target * 100);
+
+  if (conductedCount <= 0) {
+    return {
+      targetPercent: target,
+      attendedCount: 0,
+      conductedCount: 0,
+      presentCount: 0,
+      absentCount: 0,
+      cancelledCount: 0,
+      replacedCount: 0,
+      extraClassCount: 0,
+      percentage: null,
+      statusBand: StatusBand.UNSTARTED,
+      safeToMiss: 0,
+      classesNeeded: 0,
+      recoveryImpossible: false,
+      guidanceText: 'No sessions logged yet',
+    };
+  }
+
+  const pct = Math.round((attendedCount / conductedCount) * 10000) / 100;
+  const diffBp = 10000 * attendedCount - targetBp * conductedCount;
+
+  if (diffBp >= 0) {
+    const safeToMiss = Math.floor(diffBp / targetBp);
+    const statusBand = safeToMiss === 0 || pct < target + 5.0 ? StatusBand.BORDERLINE : StatusBand.SAFE;
+    const noun = safeToMiss === 1 ? singularUnit : pluralUnit;
+    const guidanceText =
+      safeToMiss > 0 ? `Safe to skip ${safeToMiss} ${noun}` : `0 skips left — attend next ${singularUnit}`;
+
+    return {
+      targetPercent: target,
+      attendedCount,
+      conductedCount,
+      presentCount: 0,
+      absentCount: 0,
+      cancelledCount: 0,
+      replacedCount: 0,
+      extraClassCount: 0,
+      percentage: pct,
+      statusBand,
+      safeToMiss,
+      classesNeeded: 0,
+      recoveryImpossible: false,
+      guidanceText,
+    };
+  }
+
+  if (targetBp >= 10000) {
+    return {
+      targetPercent: target,
+      attendedCount,
+      conductedCount,
+      presentCount: 0,
+      absentCount: 0,
+      cancelledCount: 0,
+      replacedCount: 0,
+      extraClassCount: 0,
+      percentage: pct,
+      statusBand: StatusBand.CRITICAL,
+      safeToMiss: 0,
+      classesNeeded: null,
+      recoveryImpossible: true,
+      guidanceText: '100% target unreachable',
+    };
+  }
+
+  const num = targetBp * conductedCount - 10000 * attendedCount;
+  const den = 10000 - targetBp;
+  const classesNeeded = Math.floor((num + den - 1) / den);
+  const statusBand = pct < target - 10.0 ? StatusBand.CRITICAL : StatusBand.WARNING;
+  const targetDisplay = target % 1 === 0 ? `${Math.round(target)}%` : `${target}%`;
+  const noun = classesNeeded === 1 ? singularUnit : pluralUnit;
+
+  return {
+    targetPercent: target,
+    attendedCount,
+    conductedCount,
+    presentCount: 0,
+    absentCount: 0,
+    cancelledCount: 0,
+    replacedCount: 0,
+    extraClassCount: 0,
+    percentage: pct,
+    statusBand,
+    safeToMiss: 0,
+    classesNeeded,
+    recoveryImpossible: false,
+    guidanceText: `Attend next ${classesNeeded} ${noun} for ${targetDisplay}`,
+  };
+}
+function simulateWhatIf({
+  attendedCount,
+  conductedCount,
+  targetPercent,
+  attendMore = 0,
+  missMore = 0,
+  classType = ClassType.THEORY.code,
+}) {
+  const addAttend = Math.max(0, attendMore);
+  const addMiss = Math.max(0, missMore);
+  const isPractical = classType === ClassType.PRACTICAL.code || classType === ClassType.PRACTICAL;
+  return projectTargetMetrics(
+    attendedCount + addAttend,
+    conductedCount + addAttend + addMiss,
+    targetPercent,
+    isPractical ? 'practical' : 'class',
+    isPractical ? 'practicals' : 'classes'
+  );
+}
+function calculateStreak(logs) {
+  const sorted = [...logs].sort((a, b) => a.date.localeCompare(b.date) || Number(a.id) - Number(b.id));
+  let current = 0;
+  let longest = 0;
+  for (const log of sorted) {
+    if (log.status === AttendanceStatus.CANCELLED.code || log.status === AttendanceStatus.REPLACED.code) {
+      continue;
+    }
+    if (log.status === AttendanceStatus.PRESENT.code || log.status === AttendanceStatus.EXTRA_CLASS.code) {
+      current += 1;
+      if (current > longest) longest = current;
+    } else if (log.status === AttendanceStatus.ABSENT.code) {
+      current = 0;
+    }
+  }
+  return { currentStreak: current, longestStreak: longest };
+}
+
+
+// --- js/domain/holidaySyncService.js ---
+function isSunday(isoDate) {
+  return dayOfWeekMon1ToSun7(isoDate) === 7;
+}
+
+function unescapeIcs(text) {
+  return String(text || '')
+    .replace(/\\n/g, ' ')
+    .replace(/\\,/g, ',')
+    .replace(/\\;/g, ';')
+    .replace(/\\\\/g, '\\');
+}
+
+function extractIsoDate(raw) {
+  const digits = String(raw || '').slice(0, 8);
+  if (!/^\d{8}$/.test(digits)) return null;
+  const iso = `${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6, 8)}`;
+  return isValidIsoDate(iso) ? iso : null;
+}
+function parseIcsHolidays(icsText, userId, includeLocal, minYear, maxYear) {
+  const unfolded = String(icsText || '')
+    .replace(/\r\n[ \t]/g, '')
+    .replace(/\n[ \t]/g, '');
+
+  const results = [];
+  const seen = new Set();
+
+  let inEvent = false;
+  let dtStart = '';
+  let summary = '';
+  let description = '';
+
+  for (const rawLine of unfolded.split(/\r?\n/)) {
+    const line = rawLine.trimEnd();
+    if (line === 'BEGIN:VEVENT') {
+      inEvent = true;
+      dtStart = '';
+      summary = '';
+      description = '';
+    } else if (line === 'END:VEVENT') {
+      if (inEvent && dtStart && summary) {
+        const isoDate = extractIsoDate(dtStart);
+        if (isoDate) {
+          const year = Number(isoDate.slice(0, 4));
+          if (year >= minYear && year <= maxYear) {
+            const isPublic = /public holiday/i.test(description);
+            const kind = isPublic ? HolidayKind.NATIONAL.code : HolidayKind.LOCAL.code;
+            if (isPublic || includeLocal) {
+              const cleanTitle = unescapeIcs(summary).trim();
+              const key = `${isoDate}|${cleanTitle}`;
+              if (cleanTitle && !seen.has(key)) {
+                seen.add(key);
+                results.push({
+                  id: 0,
+                  userId,
+                  date: isoDate,
+                  title: cleanTitle,
+                  kind,
+                  isCustom: false,
+                });
+              }
+            }
+          }
+        }
+      }
+      inEvent = false;
+    } else if (inEvent) {
+      if (line.startsWith('DTSTART')) dtStart = line.split(':').slice(1).join(':');
+      else if (line.startsWith('SUMMARY')) summary = line.split(':').slice(1).join(':');
+      else if (line.startsWith('DESCRIPTION')) description = line.split(':').slice(1).join(':');
+    }
+  }
+  return results.sort((a, b) => a.date.localeCompare(b.date));
+}
+function westernOdishaLocalHolidays(userId) {
+  const raw = [
+    // 2025 Western Odisha & Odisha State Holidays
+    ['2025-01-14', 'Makar Sankranti'],
+    ['2025-01-23', 'Veer Surendra Sai & Netaji Jayanti'],
+    ['2025-02-02', 'Vasant Panchami (Saraswati Puja)'],
+    ['2025-02-26', 'Maha Shivaratri'],
+    ['2025-03-05', 'Panchayati Raj Divas'],
+    ['2025-03-14', 'Dola Purnima'],
+    ['2025-04-01', 'Utkala Dibasa (Odisha Day)'],
+    ['2025-04-14', 'Maha Vishuba Pana Sankranti'],
+    ['2025-05-26', 'Savitri Brata'],
+    ['2025-06-01', 'Sital Sasthi (Western Odisha)'],
+    ['2025-06-14', 'Pahili Raja'],
+    ['2025-06-15', 'Raja Sankranti'],
+    ['2025-06-27', 'Rath Yatra'],
+    ['2025-07-05', 'Bahuda Yatra'],
+    ['2025-08-27', 'Ganesh Puja'],
+    ['2025-08-28', 'Nuakhai (Western Odisha)'],
+    ['2025-08-29', 'Nuakhai Bhetghat'],
+    ['2025-09-29', 'Maha Saptami (Durga Puja)'],
+    ['2025-09-30', 'Maha Ashtami'],
+    ['2025-10-01', 'Maha Navami'],
+    ['2025-10-06', 'Kumar Purnima'],
+    ['2025-11-05', 'Kartika Purnima / Boita Bandana'],
+    ['2025-11-12', 'Prathamastami'],
+    // 2026 Western Odisha & Odisha State Holidays
+    ['2026-01-14', 'Makar Sankranti'],
+    ['2026-01-23', 'Veer Surendra Sai & Netaji Jayanti'],
+    ['2026-01-26', 'Republic Day'],
+    ['2026-02-15', 'Maha Shivaratri'],
+    ['2026-03-03', 'Dola Purnima'],
+    ['2026-03-05', 'Panchayati Raj Divas'],
+    ['2026-04-01', 'Utkala Dibasa (Odisha Day)'],
+    ['2026-04-14', 'Maha Vishuba Pana Sankranti'],
+    ['2026-05-16', 'Savitri Brata'],
+    ['2026-06-14', 'Pahili Raja'],
+    ['2026-06-15', 'Raja Sankranti'],
+    ['2026-06-21', 'Sital Sasthi (Western Odisha)'],
+    ['2026-07-16', 'Rath Yatra'],
+    ['2026-07-24', 'Bahuda Yatra'],
+    ['2026-09-14', 'Ganesh Puja'],
+    ['2026-09-15', 'Nuakhai (Western Odisha)'],
+    ['2026-09-16', 'Nuakhai Bhetghat'],
+    ['2026-10-18', 'Maha Saptami (Durga Puja)'],
+    ['2026-10-19', 'Maha Ashtami'],
+    ['2026-10-20', 'Maha Navami'],
+    ['2026-10-21', 'Vijaya Dashami (Dussehra)'],
+    ['2026-10-25', 'Kumar Purnima'],
+    ['2026-11-08', 'Diwali / Kali Puja'],
+    ['2026-11-24', 'Kartika Purnima / Boita Bandana'],
+    ['2026-12-01', 'Prathamastami'],
+    ['2026-12-25', 'Christmas Day'],
+    ['2026-12-29', 'Bargarh Dhanu Jatra Opening'],
+    // 2027 Western Odisha & Odisha State Holidays
+    ['2027-01-14', 'Makar Sankranti'],
+    ['2027-01-23', 'Veer Surendra Sai & Netaji Jayanti'],
+    ['2027-01-26', 'Republic Day'],
+    ['2027-03-05', 'Panchayati Raj Divas'],
+    ['2027-03-06', 'Maha Shivaratri'],
+    ['2027-03-22', 'Dola Purnima'],
+    ['2027-04-01', 'Utkala Dibasa (Odisha Day)'],
+    ['2027-04-14', 'Maha Vishuba Pana Sankranti'],
+    ['2027-06-10', 'Sital Sasthi (Western Odisha)'],
+    ['2027-06-14', 'Pahili Raja'],
+    ['2027-06-15', 'Raja Sankranti'],
+    ['2027-07-06', 'Rath Yatra'],
+    ['2027-09-04', 'Ganesh Puja'],
+    ['2027-09-05', 'Nuakhai (Western Odisha)'],
+    ['2027-09-06', 'Nuakhai Bhetghat'],
+    ['2027-10-08', 'Maha Ashtami'],
+    ['2027-10-10', 'Vijaya Dashami (Dussehra)'],
+    ['2027-10-15', 'Kumar Purnima'],
+    ['2027-10-29', 'Diwali / Kali Puja'],
+    ['2027-11-14', 'Kartika Purnima / Boita Bandana'],
+    ['2027-12-25', 'Christmas Day'],
+  ];
+
+  return raw.map(([date, title]) => ({
+    id: 0,
+    userId,
+    date,
+    title,
+    kind: HolidayKind.LOCAL.code,
+    isCustom: false,
+  }));
+}
+
+function indiaNationalFallback(userId) {
+  return [
+    ['2025-01-26', 'Republic Day'],
+    ['2025-08-15', 'Independence Day'],
+    ['2025-10-02', 'Gandhi Jayanti'],
+    ['2025-12-25', 'Christmas Day'],
+    ['2026-01-26', 'Republic Day'],
+    ['2026-08-15', 'Independence Day'],
+    ['2026-10-02', 'Gandhi Jayanti'],
+    ['2026-12-25', 'Christmas Day'],
+    ['2027-01-26', 'Republic Day'],
+    ['2027-08-15', 'Independence Day'],
+    ['2027-10-02', 'Gandhi Jayanti'],
+    ['2027-12-25', 'Christmas Day'],
+  ].map(([date, title]) => ({
+    id: 0,
+    userId,
+    date,
+    title,
+    kind: HolidayKind.NATIONAL.code,
+    isCustom: false,
+  }));
+}
+function mergeHolidays(online, localRegional, includeLocal) {
+  if (!includeLocal) return online;
+  const byKey = new Map();
+  for (const h of localRegional) {
+    byKey.set(`${h.date}|${h.title.toLowerCase()}`, h);
+  }
+  for (const h of online) {
+    const lowerTitle = h.title.toLowerCase();
+    const sameDateExists = Array.from(byKey.values()).some(
+      (existing) =>
+        existing.date === h.date &&
+        (existing.title.toLowerCase().includes(lowerTitle) || lowerTitle.includes(existing.title.toLowerCase()))
+    );
+    if (!sameDateExists) {
+      byKey.set(`${h.date}|${lowerTitle}`, h);
+    }
+  }
+  return Array.from(byKey.values()).sort((a, b) => a.date.localeCompare(b.date));
+}
+async function fetchHolidays(regionInput, userId, includeLocal) {
+  const region = typeof regionInput === 'string' ? holidayRegionFromCode(regionInput) : regionInput;
+  const currentYear = new Date().getFullYear();
+  const directUrl = `https://calendar.google.com/calendar/ical/${region.calendarId}/public/basic.ics`;
+  const endpoints = [
+    directUrl,
+    `https://api.allorigins.win/raw?url=${encodeURIComponent(directUrl)}`,
+  ];
+
+  let onlineList = null;
+  let sourceMode = 'online';
+
+  for (const url of endpoints) {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 6500);
+      const res = await fetch(url, { signal: controller.signal });
+      clearTimeout(timer);
+      if (res.ok) {
+        const text = await res.text();
+        if (text.includes('BEGIN:VCALENDAR')) {
+          onlineList = parseIcsHolidays(text, userId, includeLocal, currentYear - 1, currentYear + 1);
+          break;
+        }
+      }
+    } catch {
+      // Try next endpoint / fallback
+    }
+  }
+
+  if (!onlineList) {
+    sourceMode = 'offline-curated';
+    onlineList =
+      region.code === HolidayRegion.WESTERN_ODISHA.code || region.code === HolidayRegion.IN.code
+        ? indiaNationalFallback(userId)
+        : [];
+  }
+
+  const holidays =
+    region.code === HolidayRegion.WESTERN_ODISHA.code
+      ? mergeHolidays(onlineList, westernOdishaLocalHolidays(userId), includeLocal)
+      : onlineList;
+
+  return { holidays, sourceMode };
+}
+
+
+// --- js/domain/timetableImporter.js ---
+const CollegeSemester = Object.freeze({
+  SEM_1: { code: 'SEM_1', label: '1st SEM' },
+  SEM_2: { code: 'SEM_2', label: '2nd SEM' },
+  SEM_7: { code: 'SEM_7', label: '7th SEM' },
+});
+const PracticalGroup = Object.freeze({
+  GR_A: { code: 'GR_A', label: 'Group A' },
+  GR_B: { code: 'GR_B', label: 'Group B' },
+  GR_C: { code: 'GR_C', label: 'Group C' },
+});
+
+/**
+ * Built-in schedule presets transcribed from The Pharmaceutical College, Barpali
+ * (Session 2026-27, w.e.f. 04/12/2026) across 1st, 2nd & 7th SEM and Groups A/B/C.
+ */
+function buildCollegePreset(semCode, groupCode, targetPercent = 80.0) {
+  const color = (idx) => SubjectColorPalette[idx % SubjectColorPalette.size || SubjectColorPalette.length];
+  const colorAt = (idx) => SubjectColorPalette[idx % SubjectColorPalette.length];
+  const sem = typeof semCode === 'string' ? semCode : semCode?.code;
+  const grp = typeof groupCode === 'string' ? groupCode : groupCode?.code;
+
+  if (sem === CollegeSemester.SEM_1.code) {
+    return [
+      {
+        localId: 1,
+        code: 'HAP-I',
+        name: 'Human Anatomy & Physiology I',
+        instructor: 'TCS',
+        hasTheory: true,
+        hasPractical: true,
+        scheduleDays:
+          grp === PracticalGroup.GR_A.code
+            ? [1, 2, 3, 4, 5]
+            : grp === PracticalGroup.GR_B.code
+            ? [2, 3, 4, 5, 6]
+            : [2, 3, 4, 5],
+        targetPercent,
+        colorHex: colorAt(0),
+        selected: true,
+      },
+      {
+        localId: 2,
+        code: 'PI&AC',
+        name: 'Pharm. Inorganic & Analytical Chem.',
+        instructor: 'HD / SMD',
+        hasTheory: true,
+        hasPractical: true,
+        scheduleDays:
+          grp === PracticalGroup.GR_A.code
+            ? [1, 3, 5, 6]
+            : grp === PracticalGroup.GR_B.code
+            ? [1, 3, 5]
+            : [1, 2, 3, 5],
+        targetPercent,
+        colorHex: colorAt(1),
+        selected: true,
+      },
+      {
+        localId: 3,
+        code: 'G.PHARM',
+        name: 'General Pharmacy',
+        instructor: 'ASK',
+        hasTheory: true,
+        hasPractical: true,
+        scheduleDays: grp === PracticalGroup.GR_B.code ? [1, 2, 3, 4] : [1, 2, 4],
+        targetPercent,
+        colorHex: colorAt(2),
+        selected: true,
+      },
+      {
+        localId: 4,
+        code: 'P.COG',
+        name: 'Pharmacognosy',
+        instructor: 'PB / MB',
+        hasTheory: true,
+        hasPractical: true,
+        scheduleDays: grp === PracticalGroup.GR_C.code ? [1, 2, 3, 6] : [1, 2, 3],
+        targetPercent,
+        colorHex: colorAt(3),
+        selected: true,
+      },
+      {
+        localId: 5,
+        code: 'HP&CS',
+        name: 'Health Education & Comm. Skills',
+        instructor: 'SD',
+        hasTheory: true,
+        hasPractical: true,
+        scheduleDays: [4],
+        targetPercent,
+        colorHex: colorAt(4),
+        selected: true,
+      },
+      {
+        localId: 6,
+        code: 'PPPS',
+        name: 'PPPS & Proctoral Lab',
+        instructor: 'SM',
+        hasTheory: true,
+        hasPractical: true,
+        scheduleDays: [6],
+        targetPercent,
+        colorHex: colorAt(5),
+        selected: true,
+      },
+    ];
+  }
+
+  if (sem === CollegeSemester.SEM_7.code) {
+    return [
+      {
+        localId: 1,
+        code: 'IND-II',
+        name: 'Industrial Pharmacy II',
+        instructor: 'TKB / SP',
+        hasTheory: true,
+        hasPractical: false,
+        scheduleDays: [1, 3, 4, 5],
+        targetPercent,
+        colorHex: colorAt(0),
+        selected: true,
+      },
+      {
+        localId: 2,
+        code: 'NDDS',
+        name: 'Novel Drug Delivery Systems',
+        instructor: 'SKD',
+        hasTheory: true,
+        hasPractical: false,
+        scheduleDays: [1, 2, 3, 6],
+        targetPercent,
+        colorHex: colorAt(1),
+        selected: true,
+      },
+      {
+        localId: 3,
+        code: 'IMA',
+        name: 'Instrumental Methods of Analysis',
+        instructor: 'SMK / PLM',
+        hasTheory: true,
+        hasPractical: true,
+        scheduleDays:
+          grp === PracticalGroup.GR_A.code
+            ? [1, 2, 3, 4]
+            : grp === PracticalGroup.GR_B.code
+            ? [1, 2, 3, 4, 5]
+            : [1, 2, 3, 4, 6],
+        targetPercent,
+        colorHex: colorAt(2),
+        selected: true,
+      },
+      {
+        localId: 4,
+        code: 'P.PRAC',
+        name: 'Pharmacy Practice',
+        instructor: 'SD',
+        hasTheory: true,
+        hasPractical: false,
+        scheduleDays: [2, 4, 5, 6],
+        targetPercent,
+        colorHex: colorAt(3),
+        selected: true,
+      },
+      {
+        localId: 5,
+        code: 'PROJ',
+        name: 'Project Work',
+        instructor: 'Faculty Guide',
+        hasTheory: false,
+        hasPractical: true,
+        scheduleDays: [1, 2, 3],
+        targetPercent,
+        colorHex: colorAt(4),
+        selected: true,
+      },
+    ];
+  }
+
+  // Default SEM_2
+  void color;
+  return [
+    {
+      localId: 1,
+      code: 'PATHO',
+      name: 'Pathophysiology',
+      instructor: 'SNM / ADM',
+      hasTheory: true,
+      hasPractical: false,
+      scheduleDays: [1, 2, 5, 6],
+      targetPercent,
+      colorHex: colorAt(0),
+      selected: true,
+    },
+    {
+      localId: 2,
+      code: 'HAP-II',
+      name: 'Human Anatomy & Physiology II',
+      instructor: 'RNH / MS',
+      hasTheory: true,
+      hasPractical: true,
+      scheduleDays: grp === PracticalGroup.GR_A.code ? [1, 3, 4, 5, 6] : [1, 3, 4, 5],
+      targetPercent,
+      colorHex: colorAt(1),
+      selected: true,
+    },
+    {
+      localId: 3,
+      code: 'OCHM-I',
+      name: 'Organic Chemistry I',
+      instructor: 'SMD',
+      hasTheory: true,
+      hasPractical: true,
+      scheduleDays: [1, 2, 3, 4],
+      targetPercent,
+      colorHex: colorAt(2),
+      selected: true,
+    },
+    {
+      localId: 4,
+      code: 'BIOCHM',
+      name: 'Biochemistry',
+      instructor: 'PLM / SMK',
+      hasTheory: true,
+      hasPractical: true,
+      scheduleDays: [2, 4, 5, 6],
+      targetPercent,
+      colorHex: colorAt(3),
+      selected: true,
+    },
+    {
+      localId: 5,
+      code: 'CAP',
+      name: 'Computer Applications in Pharm.',
+      instructor: 'SM',
+      hasTheory: true,
+      hasPractical: true,
+      scheduleDays:
+        grp === PracticalGroup.GR_A.code
+          ? [3, 6]
+          : grp === PracticalGroup.GR_B.code
+          ? [1, 6]
+          : [2, 6],
+      targetPercent,
+      colorHex: colorAt(4),
+      selected: true,
+    },
+    {
+      localId: 6,
+      code: 'ENV',
+      name: 'Environmental Sciences',
+      instructor: 'SP',
+      hasTheory: true,
+      hasPractical: false,
+      scheduleDays: [3],
+      targetPercent,
+      colorHex: colorAt(5),
+      selected: true,
+    },
+    {
+      localId: 7,
+      code: 'SEM',
+      name: 'Seminar',
+      instructor: 'TKB / SP',
+      hasTheory: false,
+      hasPractical: true,
+      scheduleDays:
+        grp === PracticalGroup.GR_A.code
+          ? [2, 5]
+          : grp === PracticalGroup.GR_B.code
+          ? [3, 6]
+          : [1, 4],
+      targetPercent,
+      colorHex: colorAt(6),
+      selected: true,
+    },
+  ];
+}
+
+function bytesToLatin1(bytes) {
+  let out = '';
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    out += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  return out;
+}
+
+function extractPdfTextOperators(streamText, outChunks) {
+  const btBlocks = streamText.split('BT');
+  for (let i = 1; i < btBlocks.length; i++) {
+    const content = btBlocks[i].split('ET')[0];
+    const lineParts = [];
+    let idx = 0;
+    while (idx < content.length) {
+      if (content[idx] === '(') {
+        let depth = 1;
+        let cur = '';
+        idx++;
+        while (idx < content.length && depth > 0) {
+          const ch = content[idx];
+          if (ch === '\\' && idx + 1 < content.length) {
+            const next = content[idx + 1];
+            if (next === '(' || next === ')' || next === '\\') {
+              cur += next;
+              idx += 2;
+              continue;
+            }
+          }
+          if (ch === '(') {
+            depth++;
+            cur += ch;
+          } else if (ch === ')') {
+            depth--;
+            if (depth > 0) cur += ch;
+          } else {
+            cur += ch;
+          }
+          idx++;
+        }
+        if (cur.trim().length > 0) {
+          lineParts.push(cur);
+        }
+      } else {
+        idx++;
+      }
+    }
+    if (lineParts.length > 0) {
+      outChunks.push(lineParts.join(' '));
+    }
+  }
+}
+
+async function tryInflateBytes(slice) {
+  if (typeof globalThis.DecompressionStream !== 'function') return null;
+  for (const format of ['deflate', 'deflate-raw']) {
+    try {
+      const ds = new globalThis.DecompressionStream(format);
+      const stream = new Blob([slice]).stream().pipeThrough(ds);
+      const ab = await new Response(stream).arrayBuffer();
+      return new Uint8Array(ab);
+    } catch {
+      // Try next format
+    }
+  }
+  return null;
+}
+
+/**
+ * Offline PDF text extractor using native DecompressionStream('deflate')
+ * + PDF BT..ET text operator parsing.
+ */
+async function extractTextFromPdfBytes(pdfBytes) {
+  const bytes = pdfBytes instanceof Uint8Array ? pdfBytes : new Uint8Array(pdfBytes);
+  const raw = bytesToLatin1(bytes);
+  const outChunks = [];
+
+  extractPdfTextOperators(raw, outChunks);
+
+  let searchFrom = 0;
+  while (true) {
+    const streamIdx = raw.indexOf('stream', searchFrom);
+    if (streamIdx < 0) break;
+    const headerStart = Math.max(0, streamIdx - 320);
+    const dictSlice = raw.slice(headerStart, streamIdx);
+
+    let dataStart = streamIdx + 6;
+    if (dataStart < bytes.length && bytes[dataStart] === 13) dataStart++;
+    if (dataStart < bytes.length && bytes[dataStart] === 10) dataStart++;
+
+    const endStreamIdx = raw.indexOf('endstream', dataStart);
+    if (endStreamIdx < 0) break;
+
+    let dataEnd = endStreamIdx;
+    while (dataEnd > dataStart && (bytes[dataEnd - 1] === 10 || bytes[dataEnd - 1] === 13)) {
+      dataEnd--;
+    }
+
+    if (dictSlice.includes('FlateDecode') && dataEnd > dataStart) {
+      const inflated = await tryInflateBytes(bytes.subarray(dataStart, dataEnd));
+      if (inflated) {
+        extractPdfTextOperators(bytesToLatin1(inflated), outChunks);
+      }
+    }
+    searchFrom = endStreamIdx + 9;
+  }
+
+  return outChunks.join('\n');
+}
+function parseTimetableText(text, targetPercent = 80.0) {
+  if (!text || !text.trim()) return [];
+
+  const dayKeywords = [
+    ['MONDAY', 1], ['MON', 1],
+    ['TUESDAY', 2], ['TUE', 2],
+    ['WEDNESDAY', 3], ['WED', 3],
+    ['THURSDAY', 4], ['THU', 4],
+    ['FRIDAY', 5], ['FRI', 5],
+    ['SATURDAY', 6], ['SAT', 6],
+  ];
+  const subjectFacultyRegex = /([A-Za-z][A-Za-z0-9.&/\-\s]{1,26})\(([A-Z]{2,5}(?:\s*\/\s*[A-Z]{2,5})?)\)/g;
+  const ignoreNames = new Set(['BREAK', 'LIBRARY', 'SELF STUDY', 'SEM', 'DAY', 'DATE', 'REF NO']);
+
+  const collected = new Map();
+  let currentDay = 1;
+
+  for (const rawLine of text.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    const upper = line.toUpperCase();
+    for (const [kw, d] of dayKeywords) {
+      if (upper.includes(kw)) {
+        currentDay = d;
+        break;
+      }
+    }
+    const isLabHint =
+      upper.includes('LAB') || upper.includes('GR-') || upper.includes('PRACT') || upper.includes('BL-');
+
+    for (const match of line.matchAll(subjectFacultyRegex)) {
+      const rawSubj = match[1].trim().replace(/\s+/g, ' ');
+      const faculty = match[2].trim();
+      if (rawSubj.length < 2 || ignoreNames.has(rawSubj.toUpperCase())) continue;
+      const cleanCode =
+        rawSubj
+          .toUpperCase()
+          .replace(/[^A-Z0-9-]/g, '')
+          .slice(0, 8) || 'SUB';
+
+      let entry = collected.get(cleanCode);
+      if (!entry) {
+        entry = {
+          code: cleanCode,
+          name: rawSubj,
+          instructor: faculty,
+          hasTheory: !isLabHint,
+          hasPractical: isLabHint,
+          days: new Set(),
+        };
+        collected.set(cleanCode, entry);
+      }
+      entry.days.add(currentDay);
+      if (isLabHint) entry.hasPractical = true;
+      else entry.hasTheory = true;
+    }
+  }
+
+  return Array.from(collected.values()).map((item, idx) => ({
+    localId: idx + 1,
+    code: item.code,
+    name: item.name,
+    instructor: item.instructor,
+    hasTheory: item.hasTheory || !item.hasPractical,
+    hasPractical: item.hasPractical,
+    scheduleDays: item.days.size > 0 ? Array.from(item.days).sort((a, b) => a - b) : [1, 3, 5],
+    targetPercent,
+    colorHex: SubjectColorPalette[idx % SubjectColorPalette.length],
+    selected: true,
+  }));
+}
+
+
+// --- js/domain/exportUtils.js ---
+function escapeCsv(value) {
+  const s = String(value ?? '');
+  if (s.includes(',') || s.includes('"') || s.includes('\n') || s.includes('\r')) {
+    return `"${s.replace(/"/g, '""')}"`;
+  }
+  return s;
+}
+function buildAttendanceCsv(user, subjects, logs) {
+  const subjectsById = new Map(subjects.map((s) => [s.id, s]));
+  const sortedLogs = [...logs].sort((a, b) => b.date.localeCompare(a.date) || Number(b.id) - Number(a.id));
+  const lines = ['Student,Roll Number,Semester,Date,Subject Code,Subject Name,Type,Status,Note'];
+  for (const log of sortedLogs) {
+    const subject = subjectsById.get(log.subjectId);
+    if (!subject) continue;
+    const typeLabel = classTypeFromCode(log.classType).label;
+    const statusLabel = statusFromCode(log.status).label;
+    const row = [
+      user.name,
+      user.rollNumber,
+      user.semester,
+      log.date,
+      subject.code,
+      subject.name,
+      typeLabel,
+      statusLabel,
+      log.note,
+    ]
+      .map(escapeCsv)
+      .join(',');
+    lines.push(row);
+  }
+  return lines.join('\n') + '\n';
+}
+
+
+// --- js/data/store.js ---
+
+
+
+
+
+
+
+const STORAGE_KEY = 'campuspulse_web_db_v2';
+const SESSION_KEY = 'campuspulse_web_session_v2';
+const DEMO_EMAIL = 'alex@campus.edu';
+const DEMO_PASSWORD = 'student123';
+
+function createMemoryStorage() {
+  const map = new Map();
+  return {
+    getItem: (k) => (map.has(k) ? map.get(k) : null),
+    setItem: (k, v) => map.set(k, String(v)),
+    removeItem: (k) => map.delete(k),
+  };
+}
+
+function getStorage() {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) return window.localStorage;
+  } catch {
+    // Fallback
+  }
+  return createMemoryStorage();
+}
+
+function createEmptyDb() {
+  return {
+    nextId: 1,
+    users: [],
+    subjects: [],
+    logs: [],
+    holidays: [],
+  };
+}
+class CampusStore {
+  constructor(storage = getStorage()) {
+    this.storage = storage;
+    this.listeners = new Set();
+    this.db = this._loadDb();
+    this.state = {
+      initialized: false,
+      user: null,
+      subjects: [],
+      logs: [],
+      holidays: [],
+      isSyncingHolidays: false,
+      toast: null,
+    };
+  }
+
+  subscribe(fn) {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
+  }
+
+  _notify() {
+    for (const fn of this.listeners) fn(this.getViewState());
+  }
+
+  _loadDb() {
+    try {
+      const raw = this.storage.getItem(STORAGE_KEY);
+      if (!raw) return createEmptyDb();
+      const parsed = JSON.parse(raw);
+      return {
+        nextId: Number(parsed.nextId) || 1,
+        users: Array.isArray(parsed.users) ? parsed.users : [],
+        subjects: Array.isArray(parsed.subjects) ? parsed.subjects : [],
+        logs: Array.isArray(parsed.logs) ? parsed.logs : [],
+        holidays: Array.isArray(parsed.holidays) ? parsed.holidays : [],
+      };
+    } catch {
+      return createEmptyDb();
+    }
+  }
+
+  _saveDb() {
+    this.storage.setItem(STORAGE_KEY, JSON.stringify(this.db));
+  }
+
+  _allocId() {
+    const id = this.db.nextId++;
+    return id;
+  }
+
+  async init() {
+    await this.ensureDemoUserSeeded();
+    const session = this._readSession();
+    let user = null;
+    if (session?.rememberMe && session.userId) {
+      user = this.db.users.find((u) => u.id === session.userId) || null;
+    }
+    this.state.initialized = true;
+    this._hydrateUser(user);
+    if (user) {
+      // Quietly refresh holidays online if supported
+      this.syncHolidays({ silent: true });
+    }
+  }
+
+  _readSession() {
+    try {
+      const raw = this.storage.getItem(SESSION_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  _saveSession(userId, rememberMe) {
+    this.storage.setItem(SESSION_KEY, JSON.stringify({ userId, rememberMe: Boolean(rememberMe) }));
+  }
+
+  _clearSession() {
+    this.storage.setItem(SESSION_KEY, JSON.stringify({ userId: null, rememberMe: false }));
+  }
+
+  async ensureDemoUserSeeded() {
+    if (this.db.users.some((u) => u.email === DEMO_EMAIL)) return;
+    const now = nowIsoTimestamp();
+    const salt = generateSalt();
+    const passwordHash = await hashPassword(DEMO_PASSWORD, salt);
+    const userId = this._allocId();
+
+    this.db.users.push({
+      id: userId,
+      name: 'Aarav Verma',
+      email: DEMO_EMAIL,
+      rollNumber: '2026-018',
+      college: 'Barpali College',
+      semester: '2nd SEM',
+      passwordSalt: salt,
+      passwordHash,
+      defaultTargetPercent: 80.0,
+      holidayRegion: HolidayRegion.WESTERN_ODISHA.code,
+      includeLocalHolidays: true,
+      lastHolidaySync: '',
+      createdAt: now,
+    });
+
+    this._seedSampleSubjectsForUser(userId);
+    for (const h of westernOdishaLocalHolidays(userId)) {
+      this.db.holidays.push({ ...h, id: this._allocId(), userId });
+    }
+    this._saveDb();
+  }
+
+  _seedSampleSubjectsForUser(userId) {
+    const now = nowIsoTimestamp();
+    const today = todayIso();
+    const drafts = buildCollegePreset(CollegeSemester.SEM_2.code, PracticalGroup.GR_A.code, 80.0).slice(0, 5);
+    const insertedByCode = new Map();
+
+    for (const d of drafts) {
+      const id = this._allocId();
+      const subj = {
+        id,
+        userId,
+        code: d.code,
+        name: d.name,
+        instructor: d.instructor,
+        targetPercent: d.targetPercent,
+        colorHex: d.colorHex,
+        hasTheory: d.hasTheory,
+        hasPractical: d.hasPractical,
+        scheduleDays: [...d.scheduleDays],
+        isArchived: false,
+        createdAt: now,
+      };
+      this.db.subjects.push(subj);
+      insertedByCode.set(d.code, id);
+    }
+
+    const insertLog = (code, daysAgo, classType, status, note = '') => {
+      const subjectId = insertedByCode.get(code);
+      if (!subjectId) return;
+      const date = addDays(today, -daysAgo);
+      if (dayOfWeekMon1ToSun7(date) === 7) return;
+      this.db.logs.push({
+        id: this._allocId(),
+        subjectId,
+        date,
+        classType,
+        status,
+        note,
+        createdAt: now,
+        updatedAt: now,
+      });
+    };
+
+    [18, 16, 13, 11, 8, 5, 3].forEach((d) => insertLog('PATHO', d, ClassType.THEORY.code, AttendanceStatus.PRESENT.code));
+    insertLog('PATHO', 2, ClassType.THEORY.code, AttendanceStatus.ABSENT.code);
+
+    [19, 15, 12, 9, 4].forEach((d) => insertLog('HAP-II', d, ClassType.THEORY.code, AttendanceStatus.PRESENT.code));
+    insertLog('HAP-II', 6, ClassType.THEORY.code, AttendanceStatus.ABSENT.code);
+    insertLog('HAP-II', 1, ClassType.THEORY.code, AttendanceStatus.EXTRA_CLASS.code, 'Tutorial session');
+    [17, 10, 3].forEach((d) => insertLog('HAP-II', d, ClassType.PRACTICAL.code, AttendanceStatus.PRESENT.code));
+
+    [18, 14, 11, 4].forEach((d) => insertLog('OCHM-I', d, ClassType.THEORY.code, AttendanceStatus.PRESENT.code));
+    insertLog('OCHM-I', 9, ClassType.THEORY.code, AttendanceStatus.ABSENT.code);
+    insertLog('OCHM-I', 6, ClassType.THEORY.code, AttendanceStatus.ABSENT.code);
+    insertLog('OCHM-I', 2, ClassType.THEORY.code, AttendanceStatus.REPLACED.code, 'Replaced by CAP');
+    [16, 9, 2].forEach((d) => insertLog('OCHM-I', d, ClassType.PRACTICAL.code, AttendanceStatus.PRESENT.code));
+
+    [17, 12, 8, 5, 1].forEach((d) => insertLog('BIOCHM', d, ClassType.THEORY.code, AttendanceStatus.PRESENT.code));
+    [13, 6].forEach((d) => insertLog('BIOCHM', d, ClassType.PRACTICAL.code, AttendanceStatus.PRESENT.code));
+
+    [15, 8, 1].forEach((d) => insertLog('CAP', d, ClassType.THEORY.code, AttendanceStatus.PRESENT.code));
+    insertLog('CAP', 11, ClassType.PRACTICAL.code, AttendanceStatus.PRESENT.code);
+    insertLog('CAP', 4, ClassType.PRACTICAL.code, AttendanceStatus.CANCELLED.code);
+  }
+
+  _publicUser(raw) {
+    if (!raw) return null;
+    const { passwordSalt, passwordHash, ...safe } = raw;
+    void passwordSalt;
+    void passwordHash;
+    return {
+      ...safe,
+      holidayRegion: holidayRegionFromCode(raw.holidayRegion),
+    };
+  }
+
+  _hydrateUser(rawUser) {
+    if (!rawUser) {
+      this.state.user = null;
+      this.state.subjects = [];
+      this.state.logs = [];
+      this.state.holidays = [];
+      this._notify();
+      return;
+    }
+    const uid = rawUser.id;
+    const subjects = this.db.subjects
+      .filter((s) => s.userId === uid)
+      .sort((a, b) => (a.isArchived === b.isArchived ? a.name.localeCompare(b.name) : a.isArchived ? 1 : -1));
+    const subjectIds = new Set(subjects.map((s) => s.id));
+    const logs = this.db.logs
+      .filter((l) => subjectIds.has(l.subjectId))
+      .sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+    const holidays = this.db.holidays
+      .filter((h) => h.userId === uid)
+      .sort((a, b) => a.date.localeCompare(b.date));
+
+    this.state.user = this._publicUser(rawUser);
+    this.state.subjects = subjects;
+    this.state.logs = logs;
+    this.state.holidays = holidays;
+    this._notify();
+  }
+
+  _refreshCurrentUser() {
+    if (!this.state.user) return;
+    const raw = this.db.users.find((u) => u.id === this.state.user.id) || null;
+    this._hydrateUser(raw);
+  }
+
+  showToast(message) {
+    this.state.toast = message;
+    this._notify();
+  }
+
+  clearToast() {
+    this.state.toast = null;
+    this._notify();
+  }
+
+  getViewState() {
+    const user = this.state.user;
+    const subjects = this.state.subjects;
+    const logs = this.state.logs;
+    const holidays = this.state.holidays;
+
+    const logsBySubject = new Map();
+    const logsByDate = new Map();
+    for (const l of logs) {
+      if (!logsBySubject.has(l.subjectId)) logsBySubject.set(l.subjectId, []);
+      logsBySubject.get(l.subjectId).push(l);
+      if (!logsByDate.has(l.date)) logsByDate.set(l.date, []);
+      logsByDate.get(l.date).push(l);
+    }
+
+    const holidaysByDate = new Map();
+    for (const h of holidays) {
+      if (!holidaysByDate.has(h.date)) holidaysByDate.set(h.date, []);
+      holidaysByDate.get(h.date).push(h);
+    }
+
+    const summaries = subjects.map((subject) => {
+      const subLogs = logsBySubject.get(subject.id) || [];
+      const theoryMetrics = calculateMetrics(subLogs, subject.targetPercent, ClassType.THEORY.code);
+      const practicalMetrics = calculateMetrics(subLogs, subject.targetPercent, ClassType.PRACTICAL.code);
+      const combinedMetrics = calculateMetrics(subLogs, subject.targetPercent, null);
+      const { currentStreak, longestStreak } = calculateStreak(subLogs);
+      const hasAnyAlert =
+        (subject.hasTheory && (theoryMetrics.statusBand.key === 'WARNING' || theoryMetrics.statusBand.key === 'CRITICAL')) ||
+        (subject.hasPractical &&
+          (practicalMetrics.statusBand.key === 'WARNING' || practicalMetrics.statusBand.key === 'CRITICAL'));
+      return {
+        subject,
+        theoryMetrics,
+        practicalMetrics,
+        combinedMetrics,
+        logs: subLogs,
+        currentStreak,
+        longestStreak,
+        hasAnyAlert,
+      };
+    });
+
+    const activeSummaries = summaries.filter((s) => !s.subject.isArchived);
+    const archivedSummaries = summaries.filter((s) => s.subject.isArchived);
+
+    const activeIds = new Set(activeSummaries.map((s) => s.subject.id));
+    const activeLogs = logs.filter((l) => activeIds.has(l.subjectId));
+    const defaultTarget = user?.defaultTargetPercent ?? 80.0;
+
+    const overallTheoryMetrics = calculateMetrics(activeLogs, defaultTarget, ClassType.THEORY.code);
+    const overallPracticalMetrics = calculateMetrics(activeLogs, defaultTarget, ClassType.PRACTICAL.code);
+    const overallMetrics = projectTargetMetrics(
+      overallTheoryMetrics.attendedCount + overallPracticalMetrics.attendedCount,
+      overallTheoryMetrics.conductedCount + overallPracticalMetrics.conductedCount,
+      defaultTarget,
+      'session',
+      'sessions'
+    );
+
+    const today = todayIso();
+    return {
+      ...this.state,
+      summaries,
+      activeSummaries,
+      archivedSummaries,
+      subjectsById: new Map(subjects.map((s) => [s.id, s])),
+      logsByDate,
+      holidaysByDate,
+      todayHolidays: holidaysByDate.get(today) || [],
+      isTodaySunday: isSunday(today),
+      overallTheoryMetrics,
+      overallPracticalMetrics,
+      overallMetrics,
+    };
+  }
+
+  async login(email, password, rememberMe = true) {
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    if (!cleanEmail || !password) {
+      throw new Error('Email and password are required.');
+    }
+    const raw = this.db.users.find((u) => u.email === cleanEmail);
+    if (!raw) throw new Error('No student account found for that email.');
+    const ok = await verifyPassword(password, raw.passwordSalt, raw.passwordHash);
+    if (!ok) throw new Error('Incorrect password. Please try again.');
+    this._saveSession(raw.id, rememberMe);
+    this._hydrateUser(raw);
+    this.syncHolidays({ silent: true });
+    return this.state.user;
+  }
+
+  async loginDemo() {
+    await this.ensureDemoUserSeeded();
+    const raw = this.db.users.find((u) => u.email === DEMO_EMAIL);
+    if (!raw) throw new Error('Unable to initialize demo account.');
+    this._saveSession(raw.id, true);
+    this._hydrateUser(raw);
+    this.syncHolidays({ silent: true });
+    return this.state.user;
+  }
+
+  async register({
+    name,
+    email,
+    rollNumber = '',
+    college = '',
+    semester = '',
+    password,
+    defaultTargetPercent = 80.0,
+    holidayRegion = HolidayRegion.WESTERN_ODISHA.code,
+    seedSample = true,
+    rememberMe = true,
+  }) {
+    const cleanName = String(name || '').trim();
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    if (cleanName.length < 2) throw new Error('Please enter your full name.');
+    if (!cleanEmail.includes('@') || !cleanEmail.includes('.')) {
+      throw new Error('Please enter a valid email address.');
+    }
+    if (String(password || '').length < 6) {
+      throw new Error('Password must be at least 6 characters.');
+    }
+    if (this.db.users.some((u) => u.email === cleanEmail)) {
+      throw new Error('An account with this email already exists.');
+    }
+
+    const now = nowIsoTimestamp();
+    const salt = generateSalt();
+    const passwordHash = await hashPassword(password, salt);
+    const userId = this._allocId();
+    const region = holidayRegionFromCode(holidayRegion);
+
+    const newUser = {
+      id: userId,
+      name: cleanName,
+      email: cleanEmail,
+      rollNumber: String(rollNumber || '').trim(),
+      college: String(college || '').trim(),
+      semester: String(semester || '').trim() || 'Semester 1',
+      passwordSalt: salt,
+      passwordHash,
+      defaultTargetPercent: normalizeTargetPercent(defaultTargetPercent),
+      holidayRegion: region.code,
+      includeLocalHolidays: true,
+      lastHolidaySync: '',
+      createdAt: now,
+    };
+    this.db.users.push(newUser);
+
+    if (seedSample) {
+      this._seedSampleSubjectsForUser(userId);
+    }
+    if (region.code === HolidayRegion.WESTERN_ODISHA.code) {
+      for (const h of westernOdishaLocalHolidays(userId)) {
+        this.db.holidays.push({ ...h, id: this._allocId(), userId });
+      }
+    }
+    this._saveDb();
+    this._saveSession(userId, rememberMe);
+    this._hydrateUser(newUser);
+    this.syncHolidays({ silent: true });
+    return this.state.user;
+  }
+
+  logout() {
+    this._clearSession();
+    this._hydrateUser(null);
+  }
+
+  updateProfile({ name, rollNumber, college, semester, defaultTargetPercent, holidayRegion, includeLocalHolidays }) {
+    if (!this.state.user) return;
+    const raw = this.db.users.find((u) => u.id === this.state.user.id);
+    if (!raw) return;
+    raw.name = String(name || raw.name).trim();
+    raw.rollNumber = String(rollNumber ?? raw.rollNumber).trim();
+    raw.college = String(college ?? raw.college).trim();
+    raw.semester = String(semester ?? '').trim() || 'Semester 1';
+    raw.defaultTargetPercent = normalizeTargetPercent(defaultTargetPercent);
+    raw.holidayRegion = holidayRegionFromCode(holidayRegion).code;
+    raw.includeLocalHolidays = Boolean(includeLocalHolidays);
+    this._saveDb();
+    this._hydrateUser(raw);
+    this.showToast('Profile settings saved');
+  }
+
+  async changePassword(currentPassword, newPassword) {
+    if (!this.state.user) throw new Error('Not signed in.');
+    if (String(newPassword || '').length < 6) {
+      throw new Error('New password must be at least 6 characters.');
+    }
+    const raw = this.db.users.find((u) => u.id === this.state.user.id);
+    if (!raw) throw new Error('Account not found.');
+    const ok = await verifyPassword(currentPassword, raw.passwordSalt, raw.passwordHash);
+    if (!ok) throw new Error('Current password is incorrect.');
+    const salt = generateSalt();
+    const hash = await hashPassword(newPassword, salt);
+    raw.passwordSalt = salt;
+    raw.passwordHash = hash;
+    this._saveDb();
+    this.showToast('Password updated');
+  }
+
+  upsertSubject({
+    subjectId = null,
+    code,
+    name,
+    instructor = '',
+    targetPercent = 80,
+    colorHex = '#4F46E5',
+    hasTheory = true,
+    hasPractical = false,
+    scheduleDays = [1, 3, 5],
+  }) {
+    if (!this.state.user) return;
+    const uid = this.state.user.id;
+    const cleanDays = Array.from(new Set(scheduleDays.filter((d) => d >= 1 && d <= 7))).sort((a, b) => a - b);
+    const safeDays = cleanDays.length ? cleanDays : [1, 3, 5];
+
+    if (subjectId == null) {
+      this.db.subjects.push({
+        id: this._allocId(),
+        userId: uid,
+        code: String(code).trim().toUpperCase(),
+        name: String(name).trim(),
+        instructor: String(instructor).trim(),
+        targetPercent: normalizeTargetPercent(targetPercent),
+        colorHex,
+        hasTheory: Boolean(hasTheory),
+        hasPractical: Boolean(hasPractical),
+        scheduleDays: safeDays,
+        isArchived: false,
+        createdAt: nowIsoTimestamp(),
+      });
+      this.showToast('Subject added');
+    } else {
+      const s = this.db.subjects.find((x) => x.id === subjectId && x.userId === uid);
+      if (s) {
+        s.code = String(code).trim().toUpperCase();
+        s.name = String(name).trim();
+        s.instructor = String(instructor).trim();
+        s.targetPercent = normalizeTargetPercent(targetPercent);
+        s.colorHex = colorHex;
+        s.hasTheory = Boolean(hasTheory);
+        s.hasPractical = Boolean(hasPractical);
+        s.scheduleDays = safeDays;
+        this.showToast('Subject updated');
+      }
+    }
+    this._saveDb();
+    this._refreshCurrentUser();
+  }
+
+  setSubjectArchived(subjectId, archived) {
+    if (!this.state.user) return;
+    const s = this.db.subjects.find((x) => x.id === subjectId && x.userId === this.state.user.id);
+    if (s) {
+      s.isArchived = Boolean(archived);
+      this._saveDb();
+      this._refreshCurrentUser();
+      this.showToast(archived ? 'Subject archived' : 'Subject restored');
+    }
+  }
+
+  deleteSubject(subjectId) {
+    if (!this.state.user) return;
+    const uid = this.state.user.id;
+    this.db.subjects = this.db.subjects.filter((s) => !(s.id === subjectId && s.userId === uid));
+    this.db.logs = this.db.logs.filter((l) => l.subjectId !== subjectId);
+    this._saveDb();
+    this._refreshCurrentUser();
+    this.showToast('Subject deleted');
+  }
+
+  upsertAttendanceLog({ logId = null, subjectId, date, classType, status, note = '' }) {
+    if (!this.state.user) return;
+    const allowedStatuses = statusesForClassType(classType);
+    const safeStatus = allowedStatuses.some((s) => s.code === status)
+      ? status
+      : AttendanceStatus.PRESENT.code;
+    const now = nowIsoTimestamp();
+
+    if (logId == null) {
+      this.db.logs.push({
+        id: this._allocId(),
+        subjectId,
+        date,
+        classType,
+        status: safeStatus,
+        note: String(note || '').trim(),
+        createdAt: now,
+        updatedAt: now,
+      });
+    } else {
+      const existing = this.db.logs.find((l) => l.id === logId);
+      if (existing) {
+        existing.subjectId = subjectId;
+        existing.date = date;
+        existing.classType = classType;
+        existing.status = safeStatus;
+        existing.note = String(note || '').trim();
+        existing.updatedAt = now;
+      }
+    }
+    this._saveDb();
+    this._refreshCurrentUser();
+  }
+
+  quickMarkToday(subject, classType, status) {
+    const today = todayIso();
+    this.upsertAttendanceLog({
+      logId: null,
+      subjectId: subject.id,
+      date: today,
+      classType,
+      status,
+      note: '',
+    });
+    const stLabel = statusesForClassType(ClassType.THEORY.code).find((s) => s.code === status)?.label || status;
+    this.showToast(`${subject.code} marked ${stLabel}`);
+  }
+
+  deleteAttendanceLog(logId) {
+    this.db.logs = this.db.logs.filter((l) => l.id !== logId);
+    this._saveDb();
+    this._refreshCurrentUser();
+    this.showToast('Log removed');
+  }
+
+  async syncHolidays({ silent = false } = {}) {
+    if (!this.state.user || this.state.isSyncingHolidays) return;
+    const uid = this.state.user.id;
+    const rawUser = this.db.users.find((u) => u.id === uid);
+    if (!rawUser) return;
+
+    this.state.isSyncingHolidays = true;
+    this._notify();
+
+    try {
+      const { holidays: syncedList, sourceMode } = await fetchHolidays(
+        rawUser.holidayRegion,
+        uid,
+        rawUser.includeLocalHolidays
+      );
+      // Replace non-custom synced holidays, preserve custom ones
+      this.db.holidays = this.db.holidays.filter((h) => !(h.userId === uid && !h.isCustom));
+      for (const h of syncedList) {
+        this.db.holidays.push({
+          ...h,
+          id: this._allocId(),
+          userId: uid,
+          isCustom: false,
+        });
+      }
+      const syncedAt = `${todayIso()} ${new Date().toTimeString().slice(0, 5)}`;
+      rawUser.lastHolidaySync = syncedAt;
+      this._saveDb();
+      this.state.isSyncingHolidays = false;
+      this._hydrateUser(rawUser);
+
+      if (!silent) {
+        this.showToast(
+          sourceMode === 'online'
+            ? `Synced ${syncedList.length} holidays from internet`
+            : `Loaded ${syncedList.length} regional & local holidays`
+        );
+      }
+    } catch {
+      this.state.isSyncingHolidays = false;
+      this._notify();
+      if (!silent) this.showToast('Could not sync holidays');
+    }
+  }
+
+  addCustomHoliday({ date, title, kind = 'custom' }) {
+    if (!this.state.user) return;
+    const cleanTitle = String(title || '').trim();
+    if (!cleanTitle) return;
+    this.db.holidays.push({
+      id: this._allocId(),
+      userId: this.state.user.id,
+      date,
+      title: cleanTitle,
+      kind: holidayKindFromCode(kind).code,
+      isCustom: true,
+    });
+    this._saveDb();
+    this._refreshCurrentUser();
+    this.showToast('Holiday added to calendar');
+  }
+
+  deleteHoliday(holidayId) {
+    if (!this.state.user) return;
+    this.db.holidays = this.db.holidays.filter((h) => !(h.id === holidayId && h.userId === this.state.user.id));
+    this._saveDb();
+    this._refreshCurrentUser();
+    this.showToast('Holiday deleted');
+  }
+
+  importTimetableDrafts(drafts, replaceExisting = false) {
+    if (!this.state.user) return;
+    const uid = this.state.user.id;
+    const selected = drafts.filter((d) => d.selected && String(d.name || '').trim().length > 0);
+    if (!selected.length) {
+      this.showToast('Select at least one subject to import');
+      return;
+    }
+
+    if (replaceExisting) {
+      const removedIds = new Set(this.db.subjects.filter((s) => s.userId === uid).map((s) => s.id));
+      this.db.subjects = this.db.subjects.filter((s) => s.userId !== uid);
+      this.db.logs = this.db.logs.filter((l) => !removedIds.has(l.subjectId));
+    }
+
+    const now = nowIsoTimestamp();
+    let count = 0;
+    for (const d of selected) {
+      const days = Array.from(new Set((d.scheduleDays || []).filter((x) => x >= 1 && x <= 7))).sort((a, b) => a - b);
+      this.db.subjects.push({
+        id: this._allocId(),
+        userId: uid,
+        code: String(d.code || 'SUB').trim().toUpperCase(),
+        name: String(d.name).trim(),
+        instructor: String(d.instructor || '').trim(),
+        targetPercent: normalizeTargetPercent(d.targetPercent ?? this.state.user.defaultTargetPercent),
+        colorHex: d.colorHex || '#4F46E5',
+        hasTheory: Boolean(d.hasTheory) || !d.hasPractical,
+        hasPractical: Boolean(d.hasPractical),
+        scheduleDays: days.length ? days : [1, 3, 5],
+        isArchived: false,
+        createdAt: now,
+      });
+      count++;
+    }
+
+    this._saveDb();
+    this._refreshCurrentUser();
+    this.showToast(`Imported ${count} subjects from timetable`);
+  }
+
+  loadSampleSemester(clearExisting = false) {
+    if (!this.state.user) return;
+    const uid = this.state.user.id;
+    if (clearExisting) {
+      const removedIds = new Set(this.db.subjects.filter((s) => s.userId === uid).map((s) => s.id));
+      this.db.subjects = this.db.subjects.filter((s) => s.userId !== uid);
+      this.db.logs = this.db.logs.filter((l) => !removedIds.has(l.subjectId));
+    }
+    this._seedSampleSubjectsForUser(uid);
+    this._saveDb();
+    this._refreshCurrentUser();
+    this.showToast('Loaded sample semester schedule');
+  }
+
+  clearWorkspace() {
+    if (!this.state.user) return;
+    const uid = this.state.user.id;
+    const removedIds = new Set(this.db.subjects.filter((s) => s.userId === uid).map((s) => s.id));
+    this.db.subjects = this.db.subjects.filter((s) => s.userId !== uid);
+    this.db.logs = this.db.logs.filter((l) => !removedIds.has(l.subjectId));
+    this._saveDb();
+    this._refreshCurrentUser();
+    this.showToast('Cleared all subjects and attendance logs');
+  }
+
+  buildCsvExport() {
+    if (!this.state.user) return '';
+    return buildAttendanceCsv(this.state.user, this.state.subjects, this.state.logs);
+  }
+}
+
+
+// --- js/icons.js ---
+const PATHS = {
+  home: '<path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  book: '<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>',
+  calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>',
+  user: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+  plus: '<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
+  upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>',
+  timetable: '<rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="9" x2="9" y2="21"/>',
+  back: '<polyline points="15 18 9 12 15 6"/>',
+  chevronLeft: '<polyline points="15 18 9 12 15 6"/>',
+  chevronRight: '<polyline points="9 18 15 12 9 6"/>',
+  edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+  trash: '<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/>',
+  archive: '<rect x="2" y="4" width="20" height="5" rx="1"/><path d="M4 9v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9"/><line x1="10" y1="14" x2="14" y2="14"/>',
+  refresh: '<polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>',
+  globe: '<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
+  download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+  share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>',
+  mail: '<rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="22,6 12,13 2,6"/>',
+  lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  alert: '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+  search: '<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
+  sun: '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>',
+  smartphone: '<rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/>',
+  logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>',
+  check: '<polyline points="20 6 9 17 4 12"/>',
+};
+function icon(name, size = 18) {
+  const inner = PATHS[name] || '';
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
+}
+function logoSvg(size = 84) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <linearGradient id="cpGrad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#312E81"/>
+        <stop offset="60%" stop-color="#4F46E5"/>
+        <stop offset="100%" stop-color="#0EA5E9"/>
+      </linearGradient>
+    </defs>
+    <rect width="100" height="100" rx="24" fill="url(#cpGrad)"/>
+    <circle cx="50" cy="50" r="38" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="2.5"/>
+    <rect x="25" y="40" width="10" height="32" rx="5" fill="#E0E7FF"/>
+    <rect x="40" y="27" width="10" height="45" rx="5" fill="#FFFFFF"/>
+    <rect x="55" y="36" width="10" height="36" rx="5" fill="#A7F3D0"/>
+    <circle cx="71" cy="67" r="12.5" fill="#10B981"/>
+    <polyline points="66,67 70,71 77,63" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>`;
+}
+
+
+// --- js/ui/components.js ---
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+function formatPercentText(pct) {
+  if (pct == null || Number.isNaN(pct)) return '—';
+  return pct % 1 === 0 ? `${Math.round(pct)}%` : `${pct.toFixed(1)}%`;
+}
+function renderRing({ percentage, color, size = 76, stroke = 7, subtitle = '' }) {
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const frac = percentage == null ? 0 : Math.max(0, Math.min(1, percentage / 100));
+  const offset = c * (1 - frac);
+  const trackColor = color === '#ffffff' ? 'rgba(255,255,255,0.22)' : 'var(--surface-alt)';
+  return `
+    <div class="ring-wrap" style="width:${size}px;height:${size}px">
+      <svg width="${size}" height="${size}">
+        <circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${trackColor}" stroke-width="${stroke}"/>
+        <circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${color}" stroke-width="${stroke}" stroke-linecap="round"
+          stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}" style="transition:stroke-dashoffset 0.6s cubic-bezier(0.22,1,0.36,1)"/>
+      </svg>
+      <div class="ring-center">
+        <span style="font-weight:700;font-size:${size < 70 ? 13 : 16}px">${formatPercentText(percentage)}</span>
+        ${subtitle ? `<span style="font-size:10px;opacity:0.8">${escapeHtml(subtitle)}</span>` : ''}
+      </div>
+    </div>
+  `;
+}
+function renderBandBadge(band) {
+  return `<span class="pill" style="background:${band.color}1F;color:${band.color}">${escapeHtml(band.label)}</span>`;
+}
+function renderStatusPill(statusCode) {
+  const st = Object.values(AttendanceStatus).find((s) => s.code === statusCode) || AttendanceStatus.PRESENT;
+  return `<span class="pill" style="background:${st.color}1F;color:${st.color}">${escapeHtml(st.label)}</span>`;
+}
+function renderBarFill(percentage, color) {
+  const w = percentage == null ? 0 : Math.max(0, Math.min(100, percentage));
+  return `<div class="bar-track"><div class="bar-fill" style="width:${w}%;background:${color}"></div></div>`;
+}
+function renderQuickButtons({ subjectId, classType, currentStatus }) {
+  const options = statusesForClassType(classType);
+  return `
+    <div class="quick-row">
+      ${options
+        .map((st) => {
+          const selected = currentStatus === st.code;
+          return `<button type="button" class="quick-btn ${selected ? 'selected' : ''}"
+            data-action="quick-mark"
+            data-subject-id="${subjectId}"
+            data-class-type="${classType}"
+            data-status="${st.code}"
+            title="${escapeHtml(st.label)}"
+            style="${selected ? `background:${st.color}` : ''}">${st.shortCode}</button>`;
+        })
+        .join('')}
+    </div>
+  `;
+}
+function openModal(modalRoot, html, onBind) {
+  modalRoot.innerHTML = `<div class="modal-backdrop" id="modalBackdrop"><div class="modal-sheet" role="dialog" aria-modal="true">${html}</div></div>`;
+  const close = () => {
+    modalRoot.innerHTML = '';
+  };
+  modalRoot.querySelector('#modalBackdrop').addEventListener('click', (e) => {
+    if (e.target.id === 'modalBackdrop') close();
+  });
+  onBind(modalRoot.querySelector('.modal-sheet'), close);
+}
+function openSubjectModal(modalRoot, { initial = null, defaultTarget = 80, onSave }) {
+  let colorHex = initial?.colorHex || SubjectColorPalette[0];
+  let days = new Set(initial?.scheduleDays || [1, 3, 5]);
+  const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+  const html = `
+    <div class="row-between">
+      <h2 class="h2">${initial ? 'Edit Subject' : 'Add Subject'}</h2>
+      <button type="button" class="icon-btn" id="mClose">${icon('plus', 18)}</button>
+    </div>
+    <div class="field"><label>Subject Code</label><input id="fCode" class="input" placeholder="e.g. PATHO" value="${escapeHtml(initial?.code || '')}"/></div>
+    <div class="field"><label>Subject Name</label><input id="fName" class="input" placeholder="e.g. Pathophysiology" value="${escapeHtml(initial?.name || '')}"/></div>
+    <div class="grid-2">
+      <div class="field"><label>Faculty Initials</label><input id="fInst" class="input" placeholder="SNM" value="${escapeHtml(initial?.instructor || '')}"/></div>
+      <div class="field"><label>Target %</label><input id="fTarget" class="input" type="number" min="1" max="100" value="${initial?.targetPercent ?? defaultTarget}"/></div>
+    </div>
+    <div class="row" style="gap:16px">
+      <label class="check-row"><input type="checkbox" id="fTheory" ${initial?.hasTheory ?? true ? 'checked' : ''}/> Theory</label>
+      <label class="check-row"><input type="checkbox" id="fPractical" ${initial?.hasPractical ?? false ? 'checked' : ''}/> Practical</label>
+    </div>
+    <div class="field">
+      <label>Weekly Schedule</label>
+      <div class="chip-wrap" id="fDays">
+        ${dayNames
+          .map((d, idx) => `<button type="button" class="chip ${days.has(idx + 1) ? 'active' : ''}" data-day="${idx + 1}">${d}</button>`)
+          .join('')}
+      </div>
+    </div>
+    <div class="field">
+      <label>Accent Color</label>
+      <div class="row" style="gap:10px" id="fColors">
+        ${SubjectColorPalette.map(
+          (hex) => `<button type="button" class="color-swatch ${hex === colorHex ? 'active' : ''}" data-color="${hex}" style="background:${hex}"></button>`
+        ).join('')}
+      </div>
+    </div>
+    <div id="fErr" class="micro" style="color:var(--red)"></div>
+    <button type="button" class="btn btn-primary btn-block" id="mSave">${initial ? 'Save Changes' : 'Add Subject'}</button>
+  `;
+
+  openModal(modalRoot, html, (sheet, close) => {
+    sheet.querySelector('#mClose').style.transform = 'rotate(45deg)';
+    sheet.querySelector('#mClose').onclick = close;
+    sheet.querySelectorAll('#fDays button').forEach((btn) => {
+      btn.onclick = () => {
+        const d = Number(btn.dataset.day);
+        if (days.has(d)) days.delete(d);
+        else days.add(d);
+        btn.classList.toggle('active', days.has(d));
+      };
+    });
+    sheet.querySelectorAll('#fColors button').forEach((btn) => {
+      btn.onclick = () => {
+        colorHex = btn.dataset.color;
+        sheet.querySelectorAll('#fColors button').forEach((b) => b.classList.toggle('active', b === btn));
+      };
+    });
+    sheet.querySelector('#mSave').onclick = () => {
+      const code = sheet.querySelector('#fCode').value.trim();
+      const name = sheet.querySelector('#fName').value.trim();
+      if (!code || !name) {
+        sheet.querySelector('#fErr').textContent = 'Subject code and name are required.';
+        return;
+      }
+      const hasTheory = sheet.querySelector('#fTheory').checked;
+      const hasPractical = sheet.querySelector('#fPractical').checked;
+      onSave({
+        subjectId: initial?.id ?? null,
+        code,
+        name,
+        instructor: sheet.querySelector('#fInst').value.trim(),
+        targetPercent: Number(sheet.querySelector('#fTarget').value) || defaultTarget,
+        colorHex,
+        hasTheory: hasTheory || !hasPractical,
+        hasPractical,
+        scheduleDays: Array.from(days).sort((a, b) => a - b),
+      });
+      close();
+    };
+  });
+}
+function openLogModal(modalRoot, { subjects, initialLog = null, initialSubjectId = null, initialClassType = null, initialDate = todayIso(), onSave, onDelete }) {
+  if (!subjects.length) return;
+  let subjectId = initialLog?.subjectId ?? initialSubjectId ?? subjects[0].id;
+  const pickDefaultClassType = (sid) => {
+    const s = subjects.find((x) => x.id === sid);
+    if (!s) return ClassType.THEORY.code;
+    if (s.hasTheory) return ClassType.THEORY.code;
+    return s.hasPractical ? ClassType.PRACTICAL.code : ClassType.THEORY.code;
+  };
+  let classType = initialLog?.classType ?? initialClassType ?? pickDefaultClassType(subjectId);
+  let status = initialLog?.status ?? AttendanceStatus.PRESENT.code;
+  let date = initialLog?.date ?? initialDate;
+
+  const renderInner = (sheet, close) => {
+    const selectedSubject = subjects.find((s) => s.id === subjectId) || subjects[0];
+    if (classType === ClassType.THEORY.code && !selectedSubject.hasTheory && selectedSubject.hasPractical) {
+      classType = ClassType.PRACTICAL.code;
+    } else if (classType === ClassType.PRACTICAL.code && !selectedSubject.hasPractical && selectedSubject.hasTheory) {
+      classType = ClassType.THEORY.code;
+    }
+
+    const allowedStatuses = statusesForClassType(classType);
+    if (!allowedStatuses.some((x) => x.code === status)) {
+      status = AttendanceStatus.PRESENT.code;
+    }
+
+    sheet.innerHTML = `
+      <div class="row-between">
+        <h2 class="h2">${initialLog ? 'Edit Attendance Log' : 'Log Attendance'}</h2>
+        <button type="button" class="icon-btn" id="mClose" style="transform:rotate(45deg)">${icon('plus', 18)}</button>
+      </div>
+      <div class="field">
+        <label>Subject</label>
+        <select class="select" id="lSubj">
+          ${subjects.map((s) => `<option value="${s.id}" ${s.id === subjectId ? 'selected' : ''}>${escapeHtml(s.code)} — ${escapeHtml(s.name)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="field">
+        <label>Date</label>
+        <input type="date" class="input" id="lDate" value="${escapeHtml(date)}"/>
+      </div>
+      <div class="field">
+        <label>Session Type</label>
+        <div class="segmented" id="lTypeSeg">
+          ${selectedSubject.hasTheory ? `<button type="button" data-type="theory" class="${classType === 'theory' ? 'active' : ''}">Theory</button>` : ''}
+          ${selectedSubject.hasPractical ? `<button type="button" data-type="practical" class="${classType === 'practical' ? 'active' : ''}">Practical</button>` : ''}
+        </div>
+      </div>
+      <div class="field">
+        <label>Status (${classType === 'practical' ? 'Practical: P / A / C only' : 'Theory: P / A / C / R / E'})</label>
+        <div class="chip-wrap" id="lStatusWrap">
+          ${allowedStatuses
+            .map(
+              (st) => `<button type="button" class="chip ${status === st.code ? 'active' : ''}"
+                data-status="${st.code}"
+                style="${status === st.code ? `background:${st.color};border-color:${st.color}` : ''}">${escapeHtml(st.label)}</button>`
+            )
+            .join('')}
+        </div>
+      </div>
+      <div class="field">
+        <label>Note (optional)</label>
+        <input class="input" id="lNote" placeholder="e.g. Replaced by CAP / Extra session" value="${escapeHtml(initialLog?.note || '')}"/>
+      </div>
+      <div class="row" style="gap:8px">
+        ${initialLog ? `<button type="button" class="btn btn-danger-outline" id="lDelete">Delete</button>` : ''}
+        <button type="button" class="btn btn-primary flex-1" id="lSave">${initialLog ? 'Update Log' : 'Save Log'}</button>
+      </div>
+    `;
+
+    sheet.querySelector('#mClose').onclick = close;
+    sheet.querySelector('#lSubj').onchange = (e) => {
+      subjectId = Number(e.target.value);
+      classType = pickDefaultClassType(subjectId);
+      renderInner(sheet, close);
+    };
+    sheet.querySelector('#lDate').onchange = (e) => {
+      date = e.target.value || todayIso();
+    };
+    sheet.querySelectorAll('#lTypeSeg button').forEach((btn) => {
+      btn.onclick = () => {
+        classType = btn.dataset.type;
+        renderInner(sheet, close);
+      };
+    });
+    sheet.querySelectorAll('#lStatusWrap button').forEach((btn) => {
+      btn.onclick = () => {
+        status = btn.dataset.status;
+        renderInner(sheet, close);
+      };
+    });
+    sheet.querySelector('#lSave').onclick = () => {
+      onSave({
+        logId: initialLog?.id ?? null,
+        subjectId,
+        date: sheet.querySelector('#lDate').value || todayIso(),
+        classType,
+        status,
+        note: sheet.querySelector('#lNote').value.trim(),
+      });
+      close();
+    };
+    sheet.querySelector('#lDelete')?.addEventListener('click', () => {
+      onDelete(initialLog.id);
+      close();
+    });
+  };
+
+  openModal(modalRoot, '', renderInner);
+}
+function openAddHolidayModal(modalRoot, { initialDate = todayIso(), onSave }) {
+  let kind = HolidayKind.CUSTOM.code;
+  const html = `
+    <div class="row-between">
+      <h2 class="h2">Add Custom Holiday</h2>
+      <button type="button" class="icon-btn" id="mClose" style="transform:rotate(45deg)">${icon('plus', 18)}</button>
+    </div>
+    <div class="field"><label>Date</label><input type="date" class="input" id="hDate" value="${escapeHtml(initialDate)}"/></div>
+    <div class="field"><label>Holiday Title</label><input class="input" id="hTitle" placeholder="e.g. College Annual Day"/></div>
+    <div class="field">
+      <label>Category</label>
+      <div class="chip-wrap" id="hKindWrap">
+        <button type="button" class="chip active" data-kind="${HolidayKind.CUSTOM.code}">College / Custom</button>
+        <button type="button" class="chip" data-kind="${HolidayKind.LOCAL.code}">Western Odisha / Local</button>
+        <button type="button" class="chip" data-kind="${HolidayKind.NATIONAL.code}">National</button>
+      </div>
+    </div>
+    <div id="hErr" class="micro" style="color:var(--red)"></div>
+    <button type="button" class="btn btn-primary btn-block" id="hSave">Add Holiday</button>
+  `;
+  openModal(modalRoot, html, (sheet, close) => {
+    sheet.querySelector('#mClose').onclick = close;
+    sheet.querySelectorAll('#hKindWrap button').forEach((btn) => {
+      btn.onclick = () => {
+        kind = btn.dataset.kind;
+        sheet.querySelectorAll('#hKindWrap button').forEach((b) => b.classList.toggle('active', b === btn));
+      };
+    });
+    sheet.querySelector('#hSave').onclick = () => {
+      const title = sheet.querySelector('#hTitle').value.trim();
+      const date = sheet.querySelector('#hDate').value || todayIso();
+      if (!title) {
+        sheet.querySelector('#hErr').textContent = 'Please enter a holiday name.';
+        return;
+      }
+      onSave({ date, title, kind });
+      close();
+    };
+  });
+}
+
+
+// --- js/ui/loginView.js ---
+function renderLoginView(root, { store }) {
+  let mode = 'login'; // 'login' | 'register'
+  let busy = false;
+  let errorMsg = '';
+
+  const render = () => {
+    root.innerHTML = `
+      <div class="auth-scroll">
+        <div class="col" style="align-items:center;text-align:center;gap:8px;margin-bottom:4px">
+          ${logoSvg(74)}
+          <h1 class="h1" style="margin-top:6px">CampusPulse</h1>
+          <p class="muted" style="margin:0">Smart class & practical attendance tracker</p>
+        </div>
+
+        <div class="card col" style="gap:14px">
+          <div class="segmented" id="authSeg">
+            <button type="button" data-mode="login" class="${mode === 'login' ? 'active' : ''}">Sign In</button>
+            <button type="button" data-mode="register" class="${mode === 'register' ? 'active' : ''}">Create Account</button>
+          </div>
+
+          ${
+            mode === 'login'
+              ? `
+            <div class="field"><label>Email</label><input id="lEmail" class="input" type="email" autocomplete="email" placeholder="student@campus.edu" value="${escapeHtml(DEMO_EMAIL)}"/></div>
+            <div class="field"><label>Password</label><input id="lPass" class="input" type="password" autocomplete="current-password" placeholder="Password" value="${escapeHtml(DEMO_PASSWORD)}"/></div>
+            <label class="check-row"><input type="checkbox" id="lRemember" checked/> Keep me signed in</label>
+          `
+              : `
+            <div class="field"><label>Full Name</label><input id="rName" class="input" placeholder="e.g. Aarav Verma"/></div>
+            <div class="field"><label>Email</label><input id="rEmail" class="input" type="email" placeholder="student@campus.edu"/></div>
+            <div class="grid-2">
+              <div class="field"><label>Roll Number</label><input id="rRoll" class="input" placeholder="2026-018"/></div>
+              <div class="field"><label>Semester</label><input id="rSem" class="input" placeholder="2nd SEM"/></div>
+            </div>
+            <div class="grid-2">
+              <div class="field"><label>College</label><input id="rCollege" class="input" placeholder="Barpali College"/></div>
+              <div class="field"><label>Safe Target %</label><input id="rTarget" class="input" type="number" min="1" max="100" value="80"/></div>
+            </div>
+            <div class="field">
+              <label>Holiday Region</label>
+              <select id="rRegion" class="select">
+                ${Object.values(HolidayRegion)
+                  .map((r) => `<option value="${r.code}">${escapeHtml(r.label)}</option>`)
+                  .join('')}
+              </select>
+            </div>
+            <div class="field"><label>Password (min 6 chars)</label><input id="rPass" class="input" type="password" placeholder="Create password"/></div>
+            <label class="check-row"><input type="checkbox" id="rSample" checked/> Load sample semester subjects</label>
+          `
+          }
+
+          ${errorMsg ? `<div class="micro" style="color:var(--red);font-weight:600">${escapeHtml(errorMsg)}</div>` : ''}
+
+          <button type="button" class="btn btn-primary btn-block" id="authSubmit" ${busy ? 'disabled' : ''}>
+            ${busy ? 'Please wait...' : mode === 'login' ? 'Sign In' : 'Create Student Account'}
+          </button>
+
+          <div class="divider"></div>
+
+          <button type="button" class="btn btn-outline btn-block" id="demoLoginBtn" ${busy ? 'disabled' : ''}>
+            Try Demo Student (${escapeHtml(DEMO_EMAIL)})
+          </button>
+        </div>
+
+        <p class="micro" style="text-align:center">
+          Developer: Premjit Choudhury (PC) · pcworks.in@gmail.com
+        </p>
+      </div>
+    `;
+
+    root.querySelectorAll('#authSeg button').forEach((btn) => {
+      btn.onclick = () => {
+        mode = btn.dataset.mode;
+        errorMsg = '';
+        render();
+      };
+    });
+
+    root.querySelector('#demoLoginBtn').onclick = async () => {
+      busy = true;
+      errorMsg = '';
+      render();
+      try {
+        await store.loginDemo();
+      } catch (e) {
+        errorMsg = e.message || 'Demo login failed';
+        busy = false;
+        render();
+      }
+    };
+
+    root.querySelector('#authSubmit').onclick = async () => {
+      busy = true;
+      errorMsg = '';
+      try {
+        if (mode === 'login') {
+          const email = root.querySelector('#lEmail').value;
+          const pass = root.querySelector('#lPass').value;
+          const remember = root.querySelector('#lRemember').checked;
+          await store.login(email, pass, remember);
+        } else {
+          await store.register({
+            name: root.querySelector('#rName').value,
+            email: root.querySelector('#rEmail').value,
+            rollNumber: root.querySelector('#rRoll').value,
+            semester: root.querySelector('#rSem').value,
+            college: root.querySelector('#rCollege').value,
+            defaultTargetPercent: Number(root.querySelector('#rTarget').value) || 80,
+            holidayRegion: root.querySelector('#rRegion').value,
+            password: root.querySelector('#rPass').value,
+            seedSample: root.querySelector('#rSample').checked,
+            rememberMe: true,
+          });
+        }
+      } catch (e) {
+        errorMsg = e.message || 'Authentication failed';
+        busy = false;
+        render();
+      }
+    };
+  };
+
+  render();
+}
+
+
+// --- js/ui/dashboardView.js ---
+function renderDashboardView(
+  container,
+  state,
+  {
+    onQuickMark,
+    onOpenLogModal,
+    onOpenAddSubject,
+    onOpenImport,
+    onOpenSubject,
+    onGoToSubjects,
+    onGoToCalendar,
+  }
+) {
+  const user = state.user;
+  const today = todayIso();
+  const todayDow = dayOfWeekMon1ToSun7(today);
+  const active = state.activeSummaries;
+
+  const scheduledToday =
+    todayDow === 7
+      ? []
+      : active.filter((s) => s.subject.scheduleDays.includes(todayDow)).length
+      ? active.filter((s) => s.subject.scheduleDays.includes(todayDow))
+      : active.slice(0, 3);
+
+  const todayLogs = state.logsByDate.get(today) || [];
+  const todayLogFor = (subjectId, classType) =>
+    todayLogs.find((l) => l.subjectId === subjectId && l.classType === classType)?.status || null;
+
+  const atRisk = active.filter((s) => s.hasAnyAlert);
+  const firstName = (user.name || 'Student').split(' ')[0];
+  const metaLine = [user.semester, formatDisplayDate(today)].filter(Boolean).join(' • ');
+
+  const hero = state.overallMetrics;
+  const th = state.overallTheoryMetrics;
+  const pr = state.overallPracticalMetrics;
+
+  const holidayTitleParts = [];
+  if (state.isTodaySunday) holidayTitleParts.push('Sunday • Weekly Holiday');
+  if (state.todayHolidays.length) {
+    holidayTitleParts.push(state.todayHolidays.map((h) => h.title).join(' / '));
+  }
+
+  container.innerHTML = `
+    <div class="row-between">
+      <div class="col flex-1" style="gap:2px">
+        <h1 class="h1">Hi, ${escapeHtml(firstName)}</h1>
+        <span class="muted">${escapeHtml(metaLine)}</span>
+      </div>
+      <div class="row" style="gap:8px">
+        <button type="button" class="btn btn-outline btn-sm" id="dashImportBtn">${icon('timetable', 15)} Import</button>
+        <button type="button" class="btn btn-primary btn-sm" id="dashLogBtn">${icon('plus', 15)} Log</button>
+      </div>
+    </div>
+
+    ${
+      holidayTitleParts.length
+        ? `<div class="card card-sky clickable row" id="dashHolidayCard" style="gap:12px">
+            <span style="color:var(--sky)">${icon('sun', 22)}</span>
+            <div class="col flex-1" style="gap:2px">
+              <div class="h3" style="color:var(--sky)">${escapeHtml(holidayTitleParts.join('  •  '))}</div>
+              <div class="micro">No regular classes today — tap to view calendar</div>
+            </div>
+          </div>`
+        : ''
+    }
+
+    <div class="hero-card col" style="gap:14px">
+      <div class="row-between">
+        <div class="col" style="gap:2px">
+          <span style="font-size:12px;opacity:0.8">Overall Attendance</span>
+          <span style="font-size:34px;font-weight:800;letter-spacing:-1px">${formatPercentText(hero.percentage)}</span>
+          <span style="font-size:12px;opacity:0.85">${hero.attendedCount} of ${hero.conductedCount} sessions · Safe target ${Math.round(user.defaultTargetPercent)}%</span>
+        </div>
+        <span class="pill hero-pill">${escapeHtml(hero.guidanceText)}</span>
+      </div>
+      <div class="grid-2" style="padding-top:4px">
+        <div class="row" style="background:rgba(255,255,255,0.11);padding:10px;border-radius:14px">
+          ${renderRing({ percentage: th.percentage, color: '#ffffff', size: 58, stroke: 6 })}
+          <div class="col" style="gap:2px">
+            <span style="font-size:13px;font-weight:700">Theory</span>
+            <span style="font-size:11px;opacity:0.88">${th.attendedCount}/${th.conductedCount}</span>
+            <span style="font-size:10.5px;opacity:0.85">${escapeHtml(th.guidanceText)}</span>
+          </div>
+        </div>
+        <div class="row" style="background:rgba(255,255,255,0.11);padding:10px;border-radius:14px">
+          ${renderRing({ percentage: pr.percentage, color: '#34d399', size: 58, stroke: 6 })}
+          <div class="col" style="gap:2px">
+            <span style="font-size:13px;font-weight:700">Practical</span>
+            <span style="font-size:11px;opacity:0.88">${pr.attendedCount}/${pr.conductedCount}</span>
+            <span style="font-size:10.5px;opacity:0.85">${escapeHtml(pr.guidanceText)}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    ${
+      atRisk.length
+        ? `<div class="card card-danger-soft col" style="gap:8px">
+            <div class="row" style="color:var(--red)">
+              ${icon('alert', 17)}
+              <span class="h3" style="color:var(--red)">Needs Attention (${atRisk.length})</span>
+            </div>
+            ${atRisk
+              .slice(0, 3)
+              .map(
+                (s) => `
+                <div class="row-between clickable" data-open-subject="${s.subject.id}" style="padding:4px 0">
+                  <span style="font-weight:600;font-size:13.5px">${escapeHtml(s.subject.code)} · ${escapeHtml(s.subject.name)}</span>
+                  <span class="micro" style="color:var(--red);font-weight:600">${escapeHtml(
+                    s.subject.hasTheory && (s.theoryMetrics.statusBand.key === 'WARNING' || s.theoryMetrics.statusBand.key === 'CRITICAL')
+                      ? s.theoryMetrics.guidanceText
+                      : s.practicalMetrics.guidanceText
+                  )}</span>
+                </div>`
+              )
+              .join('')}
+          </div>`
+        : ''
+    }
+
+    <div class="row-between">
+      <h2 class="h2">${todayDow === 7 ? 'Your Subjects' : "Today's Classes"}</h2>
+      <button type="button" class="micro" id="dashSeeAll" style="color:var(--primary);font-weight:600">All (${active.length})</button>
+    </div>
+
+    ${
+      !active.length
+        ? `<div class="card col" style="align-items:center;text-align:center;padding:24px;gap:10px">
+            <div class="h3">No subjects yet</div>
+            <p class="muted" style="margin:0">Import your college timetable (PDF/Photo/Preset) or add a subject manually.</p>
+            <div class="row" style="gap:8px">
+              <button type="button" class="btn btn-primary btn-sm" id="emptyImportBtn">Import Timetable</button>
+              <button type="button" class="btn btn-outline btn-sm" id="emptyAddSubjBtn">Add Subject</button>
+            </div>
+          </div>`
+        : todayDow === 7
+        ? `<div class="card col" style="gap:6px">
+            <div class="h3">Sunday Off</div>
+            <div class="muted">Sundays are automatically marked as weekly holidays. Tap "All (${active.length})" or Log above to review attendance.</div>
+          </div>`
+        : scheduledToday
+            .map((summary) => {
+              const s = summary.subject;
+              return `
+                <div class="card col" style="gap:10px">
+                  <div class="row-between clickable" data-open-subject="${s.id}">
+                    <div class="row flex-1">
+                      <span style="width:10px;height:10px;border-radius:999px;background:${s.colorHex};flex-shrink:0"></span>
+                      <div class="col flex-1" style="gap:1px">
+                        <div class="h3">${escapeHtml(s.code)} · ${escapeHtml(s.name)}</div>
+                        <div class="micro">${escapeHtml(s.instructor || 'Scheduled today')}</div>
+                      </div>
+                    </div>
+                    ${renderBandBadge(summary.combinedMetrics.statusBand)}
+                  </div>
+
+                  ${
+                    s.hasTheory
+                      ? `<div class="col" style="gap:5px">
+                          <div class="row-between">
+                            <span class="micro" style="font-weight:600">Theory · ${formatPercentText(summary.theoryMetrics.percentage)}</span>
+                            <span class="micro" style="color:${summary.theoryMetrics.statusBand.color};font-weight:600">${escapeHtml(summary.theoryMetrics.guidanceText)}</span>
+                          </div>
+                          ${renderQuickButtons({
+                            subjectId: s.id,
+                            classType: ClassType.THEORY.code,
+                            currentStatus: todayLogFor(s.id, ClassType.THEORY.code),
+                          })}
+                        </div>`
+                      : ''
+                  }
+
+                  ${
+                    s.hasPractical
+                      ? `<div class="col" style="gap:5px">
+                          <div class="row-between">
+                            <span class="micro" style="font-weight:600">Practical · ${formatPercentText(summary.practicalMetrics.percentage)}</span>
+                            <span class="micro" style="color:${summary.practicalMetrics.statusBand.color};font-weight:600">${escapeHtml(summary.practicalMetrics.guidanceText)}</span>
+                          </div>
+                          ${renderQuickButtons({
+                            subjectId: s.id,
+                            classType: ClassType.PRACTICAL.code,
+                            currentStatus: todayLogFor(s.id, ClassType.PRACTICAL.code),
+                          })}
+                        </div>`
+                      : ''
+                  }
+                </div>
+              `;
+            })
+            .join('')
+    }
+  `;
+
+  container.querySelector('#dashImportBtn').onclick = onOpenImport;
+  container.querySelector('#dashLogBtn').onclick = () => onOpenLogModal(null, null);
+  container.querySelector('#dashSeeAll').onclick = onGoToSubjects;
+  container.querySelector('#dashHolidayCard')?.addEventListener('click', onGoToCalendar);
+  container.querySelector('#emptyImportBtn')?.addEventListener('click', onOpenImport);
+  container.querySelector('#emptyAddSubjBtn')?.addEventListener('click', onOpenAddSubject);
+
+  container.querySelectorAll('[data-open-subject]').forEach((el) => {
+    el.onclick = () => onOpenSubject(Number(el.dataset.openSubject));
+  });
+
+  container.querySelectorAll('[data-action="quick-mark"]').forEach((btn) => {
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      const subjId = Number(btn.dataset.subjectId);
+      const subj = state.subjectsById.get(subjId);
+      if (subj) {
+        onQuickMark(subj, btn.dataset.classType, btn.dataset.status);
+      }
+    };
+  });
+}
+
+
+// --- js/ui/subjectsView.js ---
+function renderSubjectsView(
+  container,
+  state,
+  viewState,
+  { onOpenSubject, onOpenAddSubject, onOpenImport }
+) {
+  const query = (viewState.subjectQuery || '').trim().toLowerCase();
+  const showArchived = Boolean(viewState.showArchivedSubjects);
+
+  const list = (showArchived ? state.archivedSummaries : state.activeSummaries).filter((s) => {
+    if (!query) return true;
+    return (
+      s.subject.code.toLowerCase().includes(query) ||
+      s.subject.name.toLowerCase().includes(query) ||
+      s.subject.instructor.toLowerCase().includes(query)
+    );
+  });
+
+  container.innerHTML = `
+    <div class="row-between">
+      <h1 class="h1">Subjects</h1>
+      <div class="row" style="gap:8px">
+        <button type="button" class="btn btn-outline btn-sm" id="subjImportBtn">${icon('timetable', 15)} Import</button>
+        <button type="button" class="btn btn-primary btn-sm" id="subjAddBtn">${icon('plus', 15)} Add</button>
+      </div>
+    </div>
+
+    <div class="row" style="gap:8px">
+      <div class="flex-1" style="position:relative">
+        <input type="search" id="subjSearch" class="input" placeholder="Search code, subject or faculty..." value="${escapeHtml(viewState.subjectQuery || '')}"/>
+      </div>
+    </div>
+
+    <div class="segmented" id="subjFilterSeg">
+      <button type="button" data-arch="0" class="${!showArchived ? 'active' : ''}">Active (${state.activeSummaries.length})</button>
+      <button type="button" data-arch="1" class="${showArchived ? 'active' : ''}">Archived (${state.archivedSummaries.length})</button>
+    </div>
+
+    ${
+      !list.length
+        ? `<div class="card col" style="align-items:center;text-align:center;padding:24px;gap:8px">
+            <div class="h3">${showArchived ? 'No archived subjects' : 'No matching subjects'}</div>
+            <div class="muted">${showArchived ? 'Archived subjects will appear here.' : 'Add a subject or import your timetable.'}</div>
+          </div>`
+        : list
+            .map((summary) => {
+              const s = summary.subject;
+              const daysText = s.scheduleDays.map((d) => shortWeekdayLabel(d)).join(', ');
+              return `
+                <div class="card clickable col" data-subject-id="${s.id}" style="gap:10px">
+                  <div class="row-between">
+                    <div class="row flex-1">
+                      <span style="width:11px;height:11px;border-radius:999px;background:${s.colorHex};flex-shrink:0"></span>
+                      <div class="col flex-1" style="gap:1px">
+                        <div class="h3">${escapeHtml(s.code)} · ${escapeHtml(s.name)}</div>
+                        <div class="micro">${escapeHtml([s.instructor, daysText].filter(Boolean).join(' • '))}</div>
+                      </div>
+                    </div>
+                    ${renderBandBadge(summary.combinedMetrics.statusBand)}
+                  </div>
+
+                  ${
+                    s.hasTheory
+                      ? `<div class="col" style="gap:4px">
+                          <div class="row-between">
+                            <span class="micro" style="font-weight:600">Theory (${summary.theoryMetrics.attendedCount}/${summary.theoryMetrics.conductedCount})</span>
+                            <span class="micro" style="color:${summary.theoryMetrics.statusBand.color};font-weight:700">
+                              ${formatPercentText(summary.theoryMetrics.percentage)} · ${escapeHtml(summary.theoryMetrics.guidanceText)}
+                            </span>
+                          </div>
+                          ${renderBarFill(summary.theoryMetrics.percentage, summary.theoryMetrics.statusBand.color)}
+                        </div>`
+                      : ''
+                  }
+
+                  ${
+                    s.hasPractical
+                      ? `<div class="col" style="gap:4px">
+                          <div class="row-between">
+                            <span class="micro" style="font-weight:600">Practical (${summary.practicalMetrics.attendedCount}/${summary.practicalMetrics.conductedCount})</span>
+                            <span class="micro" style="color:${summary.practicalMetrics.statusBand.color};font-weight:700">
+                              ${formatPercentText(summary.practicalMetrics.percentage)} · ${escapeHtml(summary.practicalMetrics.guidanceText)}
+                            </span>
+                          </div>
+                          ${renderBarFill(summary.practicalMetrics.percentage, summary.practicalMetrics.statusBand.color)}
+                        </div>`
+                      : ''
+                  }
+
+                  <div class="row-between" style="padding-top:2px">
+                    <span class="micro">Target: ${Math.round(s.targetPercent)}%</span>
+                    <span class="micro" style="font-weight:600;color:var(--primary)">Streak: ${summary.currentStreak} (Best ${summary.longestStreak})</span>
+                  </div>
+                </div>
+              `;
+            })
+            .join('')
+    }
+  `;
+
+  container.querySelector('#subjImportBtn').onclick = onOpenImport;
+  container.querySelector('#subjAddBtn').onclick = onOpenAddSubject;
+
+  const searchInput = container.querySelector('#subjSearch');
+  searchInput.oninput = (e) => {
+    viewState.subjectQuery = e.target.value;
+    const pos = e.target.selectionStart;
+    renderSubjectsView(container, state, viewState, { onOpenSubject, onOpenAddSubject, onOpenImport });
+    const nextInput = container.querySelector('#subjSearch');
+    nextInput.focus();
+    nextInput.setSelectionRange(pos, pos);
+  };
+
+  container.querySelectorAll('#subjFilterSeg button').forEach((btn) => {
+    btn.onclick = () => {
+      viewState.showArchivedSubjects = btn.dataset.arch === '1';
+      renderSubjectsView(container, state, viewState, { onOpenSubject, onOpenAddSubject, onOpenImport });
+    };
+  });
+
+  container.querySelectorAll('[data-subject-id]').forEach((card) => {
+    card.onclick = () => onOpenSubject(Number(card.dataset.subjectId));
+  });
+}
+
+
+// --- js/ui/subjectDetailView.js ---
+function renderSubjectDetailView(
+  container,
+  summary,
+  detailState,
+  { onBack, onEditSubject, onToggleArchive, onDeleteSubject, onOpenAddLog, onOpenEditLog }
+) {
+  const s = summary.subject;
+  const m = summary.combinedMetrics;
+  const simType = detailState.simType ?? (s.hasTheory ? ClassType.THEORY.code : ClassType.PRACTICAL.code);
+  const attendMore = detailState.attendMore ?? 0;
+  const missMore = detailState.missMore ?? 0;
+  const logFilter = detailState.logFilter ?? null;
+
+  const baseSim = simType === ClassType.PRACTICAL.code ? summary.practicalMetrics : summary.theoryMetrics;
+  const simResult = simulateWhatIf({
+    attendedCount: baseSim.attendedCount,
+    conductedCount: baseSim.conductedCount,
+    targetPercent: s.targetPercent,
+    attendMore,
+    missMore,
+    classType: simType,
+  });
+
+  const filteredLogs = logFilter ? summary.logs.filter((l) => l.classType === logFilter) : summary.logs;
+
+  const renderMetricCard = (title, metrics, classTypeCode) => `
+    <div class="card col" style="align-items:center;text-align:center;gap:8px;padding:14px">
+      <div class="row-between" style="width:100%">
+        <span class="h3">${title}</span>
+        ${renderBandBadge(metrics.statusBand)}
+      </div>
+      ${renderRing({ percentage: metrics.percentage, color: metrics.statusBand.color, size: 78, stroke: 7 })}
+      <div class="micro" style="font-weight:700;color:${metrics.statusBand.color}">${escapeHtml(metrics.guidanceText)}</div>
+      <div class="micro">${metrics.attendedCount}/${metrics.conductedCount} sessions</div>
+      <button type="button" class="btn btn-outline btn-sm btn-block" data-add-log="${classTypeCode}">+ Log ${title}</button>
+    </div>
+  `;
+
+  container.innerHTML = `
+    <div class="row-between">
+      <div class="row flex-1">
+        <button type="button" class="icon-btn" id="sdBack" aria-label="Back">${icon('back', 20)}</button>
+        <div class="col flex-1" style="gap:1px">
+          <span class="micro" style="color:${s.colorHex};font-weight:700">${escapeHtml(s.code)}</span>
+          <h1 class="h2" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(s.name)}</h1>
+        </div>
+      </div>
+      <div class="row" style="gap:6px">
+        <button type="button" class="icon-btn" id="sdEdit" title="Edit">${icon('edit', 17)}</button>
+        <button type="button" class="icon-btn" id="sdArchive" title="Archive">${icon('archive', 17)}</button>
+        <button type="button" class="icon-btn" id="sdDelete" title="Delete" style="color:var(--red)">${icon('trash', 17)}</button>
+      </div>
+    </div>
+
+    <div class="${s.hasTheory && s.hasPractical ? 'grid-2' : 'col'}">
+      ${s.hasTheory ? renderMetricCard('Theory', summary.theoryMetrics, ClassType.THEORY.code) : ''}
+      ${s.hasPractical ? renderMetricCard('Practical', summary.practicalMetrics, ClassType.PRACTICAL.code) : ''}
+    </div>
+
+    <div class="card col" style="gap:10px">
+      <div class="h3">Session Breakdown</div>
+      <div class="grid-5">
+        <div class="metric-box"><div style="font-weight:800;color:#10B981">${m.presentCount}</div><div class="micro">Present</div></div>
+        <div class="metric-box"><div style="font-weight:800;color:#EF4444">${m.absentCount}</div><div class="micro">Absent</div></div>
+        <div class="metric-box"><div style="font-weight:800;color:#4F46E5">${m.extraClassCount}</div><div class="micro">Extra</div></div>
+        <div class="metric-box"><div style="font-weight:800;color:#F59E0B">${m.replacedCount}</div><div class="micro">Replaced</div></div>
+        <div class="metric-box"><div style="font-weight:800;color:#64748B">${m.cancelledCount}</div><div class="micro">Cancel</div></div>
+      </div>
+      <div class="divider"></div>
+      <div class="row-between">
+        <span class="micro" style="font-weight:700">Current Streak: ${summary.currentStreak}</span>
+        <span class="micro">Best Streak: ${summary.longestStreak}</span>
+      </div>
+    </div>
+
+    <div class="card col" style="gap:10px">
+      <div class="row-between">
+        <div class="h3">What-If Skip Calculator</div>
+        <span class="pill" style="background:${simResult.statusBand.color}1F;color:${simResult.statusBand.color}">${formatPercentText(simResult.percentage)}</span>
+      </div>
+      ${
+        s.hasTheory && s.hasPractical
+          ? `<div class="segmented" id="simTypeSeg">
+              <button type="button" data-type="theory" class="${simType === 'theory' ? 'active' : ''}">Theory</button>
+              <button type="button" data-type="practical" class="${simType === 'practical' ? 'active' : ''}">Practical</button>
+            </div>`
+          : ''
+      }
+      <div class="micro" style="font-weight:600;color:${simResult.statusBand.color}">${escapeHtml(simResult.guidanceText)} (${simResult.attendedCount}/${simResult.conductedCount})</div>
+      <div class="grid-2">
+        <div class="row-between metric-box" style="padding:8px 10px">
+          <span class="micro" style="font-weight:700">Attend +${attendMore}</span>
+          <div class="row" style="gap:4px">
+            <button type="button" class="btn btn-outline btn-sm" id="simAttMinus">−</button>
+            <button type="button" class="btn btn-primary btn-sm" id="simAttPlus">+</button>
+          </div>
+        </div>
+        <div class="row-between metric-box" style="padding:8px 10px">
+          <span class="micro" style="font-weight:700">Skip +${missMore}</span>
+          <div class="row" style="gap:4px">
+            <button type="button" class="btn btn-outline btn-sm" id="simMissMinus">−</button>
+            <button type="button" class="btn btn-danger btn-sm" id="simMissPlus">+</button>
+          </div>
+        </div>
+      </div>
+      ${
+        attendMore > 0 || missMore > 0
+          ? `<button type="button" class="btn btn-ghost btn-sm" id="simReset">Reset Simulation</button>`
+          : ''
+      }
+    </div>
+
+    <div class="row-between">
+      <h2 class="h2">History (${filteredLogs.length})</h2>
+      <button type="button" class="btn btn-outline btn-sm" id="sdLogBtn">${icon('plus', 15)} Log</button>
+    </div>
+
+    ${
+      s.hasTheory && s.hasPractical
+        ? `<div class="chip-wrap" id="histFilter">
+            <button type="button" class="chip ${logFilter == null ? 'active' : ''}" data-filter="">All</button>
+            <button type="button" class="chip ${logFilter === 'theory' ? 'active' : ''}" data-filter="theory">Theory</button>
+            <button type="button" class="chip ${logFilter === 'practical' ? 'active' : ''}" data-filter="practical">Practical</button>
+          </div>`
+        : ''
+    }
+
+    ${
+      !filteredLogs.length
+        ? `<div class="card muted" style="text-align:center">No sessions logged yet.</div>`
+        : filteredLogs
+            .map(
+              (log) => `
+              <div class="card clickable row-between" data-edit-log="${log.id}" style="padding:12px 14px">
+                <div class="col" style="gap:2px">
+                  <div style="font-weight:600;font-size:13.5px">${escapeHtml(formatDisplayDate(log.date))}</div>
+                  <div class="micro">${log.classType === 'practical' ? 'Practical' : 'Theory'}${log.note ? ` · ${escapeHtml(log.note)}` : ''}</div>
+                </div>
+                ${renderStatusPill(log.status)}
+              </div>`
+            )
+            .join('')
+    }
+  `;
+
+  const rerender = () =>
+    renderSubjectDetailView(container, summary, detailState, {
+      onBack,
+      onEditSubject,
+      onToggleArchive,
+      onDeleteSubject,
+      onOpenAddLog,
+      onOpenEditLog,
+    });
+
+  container.querySelector('#sdBack').onclick = onBack;
+  container.querySelector('#sdEdit').onclick = () => onEditSubject(s);
+  container.querySelector('#sdArchive').onclick = () => onToggleArchive(s, !s.isArchived);
+  container.querySelector('#sdDelete').onclick = () => onDeleteSubject(s);
+  container.querySelector('#sdLogBtn').onclick = () =>
+    onOpenAddLog(s.id, s.hasTheory ? ClassType.THEORY.code : ClassType.PRACTICAL.code);
+
+  container.querySelectorAll('[data-add-log]').forEach((b) => {
+    b.onclick = () => onOpenAddLog(s.id, b.dataset.addLog);
+  });
+  container.querySelectorAll('#simTypeSeg button').forEach((b) => {
+    b.onclick = () => {
+      detailState.simType = b.dataset.type;
+      rerender();
+    };
+  });
+  container.querySelector('#simAttPlus').onclick = () => {
+    detailState.attendMore = attendMore + 1;
+    rerender();
+  };
+  container.querySelector('#simAttMinus').onclick = () => {
+    detailState.attendMore = Math.max(0, attendMore - 1);
+    rerender();
+  };
+  container.querySelector('#simMissPlus').onclick = () => {
+    detailState.missMore = missMore + 1;
+    rerender();
+  };
+  container.querySelector('#simMissMinus').onclick = () => {
+    detailState.missMore = Math.max(0, missMore - 1);
+    rerender();
+  };
+  container.querySelector('#simReset')?.addEventListener('click', () => {
+    detailState.attendMore = 0;
+    detailState.missMore = 0;
+    rerender();
+  });
+  container.querySelectorAll('#histFilter button').forEach((b) => {
+    b.onclick = () => {
+      detailState.logFilter = b.dataset.filter || null;
+      rerender();
+    };
+  });
+  container.querySelectorAll('[data-edit-log]').forEach((row) => {
+    row.onclick = () => {
+      const log = summary.logs.find((l) => l.id === Number(row.dataset.editLog));
+      if (log) onOpenEditLog(log);
+    };
+  });
+}
+
+
+// --- js/ui/calendarView.js ---
+function renderCalendarView(
+  container,
+  state,
+  calState,
+  { onSyncHolidays, onOpenAddHoliday, onDeleteHoliday, onAddLogForDate, onEditLog }
+) {
+  const today = todayIso();
+  const parsedToday = parseIsoDate(today) || { year: 2026, month: 12, day: 2 };
+
+  const mode = calState.mode || 'calendar'; // 'calendar' | 'holidays' | 'history'
+  const viewYear = calState.viewYear ?? parsedToday.year;
+  const viewMonth = calState.viewMonth ?? parsedToday.month;
+  const selectedDate = calState.selectedDate || today;
+  const historyFilter = calState.historyStatusFilter || null;
+
+  const cells = buildSundayFirstMonthGrid(viewYear, viewMonth);
+  const selectedLogs = state.logsByDate.get(selectedDate) || [];
+  const selectedHolidays = state.holidaysByDate.get(selectedDate) || [];
+  const selectedIsSunday = isSunday(selectedDate);
+
+  const upcomingHolidays = state.holidays.filter((h) => h.date >= today);
+  const holidaysList = upcomingHolidays.length ? upcomingHolidays : state.holidays;
+  const filteredHistory = historyFilter ? state.logs.filter((l) => l.status === historyFilter) : state.logs;
+
+  const rerender = () =>
+    renderCalendarView(container, state, calState, {
+      onSyncHolidays,
+      onOpenAddHoliday,
+      onDeleteHoliday,
+      onAddLogForDate,
+      onEditLog,
+    });
+
+  container.innerHTML = `
+    <div class="row-between">
+      <h1 class="h1">Calendar & Holidays</h1>
+      <div class="row" style="gap:6px">
+        <button type="button" class="btn btn-outline btn-sm" id="calSyncBtn" ${state.isSyncingHolidays ? 'disabled' : ''}>
+          ${icon('refresh', 14)} ${state.isSyncingHolidays ? 'Syncing' : 'Sync'}
+        </button>
+        <button type="button" class="btn btn-outline btn-sm" id="calAddHolBtn">
+          ${icon('plus', 14)} Holiday
+        </button>
+      </div>
+    </div>
+
+    <div class="segmented" id="calModeSeg">
+      <button type="button" data-mode="calendar" class="${mode === 'calendar' ? 'active' : ''}">Month</button>
+      <button type="button" data-mode="holidays" class="${mode === 'holidays' ? 'active' : ''}">Holidays (${state.holidays.length})</button>
+      <button type="button" data-mode="history" class="${mode === 'history' ? 'active' : ''}">Logs (${state.logs.length})</button>
+    </div>
+
+    ${
+      mode === 'calendar'
+        ? `
+      <div class="card col" style="gap:10px">
+        <div class="row-between">
+          <button type="button" class="icon-btn" id="calPrev">${icon('chevronLeft', 18)}</button>
+          <span class="h3">${escapeHtml(formatMonthTitle(viewYear, viewMonth))}</span>
+          <button type="button" class="icon-btn" id="calNext">${icon('chevronRight', 18)}</button>
+        </div>
+
+        <div class="cal-weekdays">
+          <span style="color:var(--sky)">Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+        </div>
+
+        <div class="cal-grid">
+          ${cells
+            .map((iso) => {
+              if (!iso) return `<div></div>`;
+              const dayNum = Number(iso.slice(-2));
+              const sun = isSunday(iso);
+              const hols = state.holidaysByDate.get(iso) || [];
+              const dayLogs = state.logsByDate.get(iso) || [];
+              const cls = [
+                'cal-cell',
+                sun ? 'sunday' : hols.length ? 'holiday' : '',
+                iso === today ? 'today' : '',
+                iso === selectedDate ? 'selected' : '',
+              ]
+                .filter(Boolean)
+                .join(' ');
+              return `
+                <button type="button" class="${cls}" data-cal-date="${iso}">
+                  <span>${dayNum}</span>
+                  <div class="cal-dots">
+                    ${dayLogs
+                      .slice(0, 3)
+                      .map((l) => `<span class="cal-dot" style="background:${iso === selectedDate ? '#ffffff' : statusFromCode(l.status).color}"></span>`)
+                      .join('')}
+                  </div>
+                </button>`;
+            })
+            .join('')}
+        </div>
+
+        <div class="row" style="gap:14px;flex-wrap:wrap;padding-top:4px">
+          <span class="micro row" style="gap:5px"><span style="width:8px;height:8px;border-radius:999px;background:var(--sky)"></span>Sunday Off</span>
+          <span class="micro row" style="gap:5px"><span style="width:8px;height:8px;border-radius:999px;background:var(--mint)"></span>Holiday / Festival</span>
+          <span class="micro row" style="gap:5px"><span style="width:8px;height:8px;border-radius:999px;background:var(--primary)"></span>Logged Sessions</span>
+        </div>
+      </div>
+
+      <div class="card col" style="gap:10px">
+        <div class="row-between">
+          <div class="col" style="gap:2px">
+            <span class="h3">${escapeHtml(formatDisplayDate(selectedDate))}</span>
+            <span class="micro">${selectedLogs.length} session(s) logged</span>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="calAddLogForDate">${icon('plus', 14)} Log Class</button>
+        </div>
+
+        ${
+          selectedIsSunday
+            ? `<div class="pill" style="background:rgba(14,165,233,0.14);color:var(--sky);align-self:flex-start">Sunday • Weekly Holiday</div>`
+            : ''
+        }
+
+        ${selectedHolidays
+          .map((h) => {
+            const hk = holidayKindFromCode(h.kind);
+            return `
+              <div class="row-between" style="background:${hk.color}16;padding:9px 12px;border-radius:12px">
+                <div class="col" style="gap:1px">
+                  <span style="font-weight:700;font-size:13px;color:${hk.color}">${escapeHtml(h.title)}</span>
+                  <span class="micro">${escapeHtml(hk.label)}</span>
+                </div>
+                ${
+                  h.isCustom
+                    ? `<button type="button" class="icon-btn" data-del-holiday="${h.id}" style="color:var(--red)">${icon('trash', 15)}</button>`
+                    : ''
+                }
+              </div>`;
+          })
+          .join('')}
+
+        ${
+          !selectedLogs.length && !selectedHolidays.length && !selectedIsSunday
+            ? `<div class="muted">No classes or holidays recorded on this date.</div>`
+            : selectedLogs
+                .map((log) => {
+                  const subj = state.subjectsById.get(log.subjectId);
+                  return `
+                    <div class="row-between clickable" data-edit-log="${log.id}" style="padding:8px 0;border-top:1px solid var(--border)">
+                      <div class="col" style="gap:1px">
+                        <span style="font-weight:600;font-size:13.5px">${escapeHtml(subj?.code || 'SUB')} · ${escapeHtml(subj?.name || '')}</span>
+                        <span class="micro">${log.classType === 'practical' ? 'Practical' : 'Theory'}${log.note ? ` · ${escapeHtml(log.note)}` : ''}</span>
+                      </div>
+                      ${renderStatusPill(log.status)}
+                    </div>`;
+                })
+                .join('')
+        }
+      </div>
+    `
+        : mode === 'holidays'
+        ? `
+      <div class="card card-primary-soft row-between">
+        <div class="col" style="gap:2px">
+          <span class="h3">${escapeHtml(state.user.holidayRegion.label)}</span>
+          <span class="micro">All Sundays auto-marked off · ${holidaysList.length} upcoming/saved holidays</span>
+        </div>
+      </div>
+      ${
+        !holidaysList.length
+          ? `<div class="card muted" style="text-align:center">Tap Sync above to fetch holidays.</div>`
+          : holidaysList
+              .map((h) => {
+                const hk = holidayKindFromCode(h.kind);
+                return `
+                  <div class="card row-between" style="padding:12px 14px">
+                    <div class="col" style="gap:2px">
+                      <span style="font-weight:600;font-size:14px">${escapeHtml(h.title)}</span>
+                      <span class="micro">${escapeHtml(formatDisplayDate(h.date))} · <span style="color:${hk.color};font-weight:600">${escapeHtml(hk.label)}</span></span>
+                    </div>
+                    ${
+                      h.isCustom
+                        ? `<button type="button" class="icon-btn" data-del-holiday="${h.id}" style="color:var(--red)">${icon('trash', 15)}</button>`
+                        : ''
+                    }
+                  </div>`;
+              })
+              .join('')
+      }
+    `
+        : `
+      <div class="chip-scroll" id="calHistFilter">
+        <button type="button" class="chip ${historyFilter == null ? 'active' : ''}" data-status="">All</button>
+        ${ALL_STATUSES.map(
+          (st) =>
+            `<button type="button" class="chip ${historyFilter === st.code ? 'active' : ''}" data-status="${st.code}">${escapeHtml(st.label)}</button>`
+        ).join('')}
+      </div>
+      ${
+        !filteredHistory.length
+          ? `<div class="card muted" style="text-align:center">No matching attendance logs.</div>`
+          : filteredHistory
+              .slice(0, 120)
+              .map((log) => {
+                const subj = state.subjectsById.get(log.subjectId);
+                return `
+                  <div class="card clickable row-between" data-edit-log="${log.id}" style="padding:12px 14px">
+                    <div class="col" style="gap:2px">
+                      <span style="font-weight:600;font-size:13.5px">${escapeHtml(subj?.code || 'SUB')} · ${escapeHtml(subj?.name || '')}</span>
+                      <span class="micro">${escapeHtml(formatDisplayDate(log.date))} · ${log.classType === 'practical' ? 'Practical' : 'Theory'}${log.note ? ` · ${escapeHtml(log.note)}` : ''}</span>
+                    </div>
+                    ${renderStatusPill(log.status)}
+                  </div>`;
+              })
+              .join('')
+      }
+    `
+    }
+  `;
+
+  container.querySelector('#calSyncBtn').onclick = onSyncHolidays;
+  container.querySelector('#calAddHolBtn').onclick = () => onOpenAddHoliday(selectedDate);
+
+  container.querySelectorAll('#calModeSeg button').forEach((b) => {
+    b.onclick = () => {
+      calState.mode = b.dataset.mode;
+      rerender();
+    };
+  });
+
+  container.querySelector('#calPrev')?.addEventListener('click', () => {
+    if (viewMonth === 1) {
+      calState.viewYear = viewYear - 1;
+      calState.viewMonth = 12;
+    } else {
+      calState.viewMonth = viewMonth - 1;
+    }
+    rerender();
+  });
+
+  container.querySelector('#calNext')?.addEventListener('click', () => {
+    if (viewMonth === 12) {
+      calState.viewYear = viewYear + 1;
+      calState.viewMonth = 1;
+    } else {
+      calState.viewMonth = viewMonth + 1;
+    }
+    rerender();
+  });
+
+  container.querySelectorAll('[data-cal-date]').forEach((el) => {
+    el.onclick = () => {
+      calState.selectedDate = el.dataset.calDate;
+      rerender();
+    };
+  });
+
+  container.querySelector('#calAddLogForDate')?.addEventListener('click', () => onAddLogForDate(selectedDate));
+
+  container.querySelectorAll('[data-del-holiday]').forEach((b) => {
+    b.onclick = () => onDeleteHoliday(Number(b.dataset.delHoliday));
+  });
+
+  container.querySelectorAll('#calHistFilter button').forEach((b) => {
+    b.onclick = () => {
+      calState.historyStatusFilter = b.dataset.status || null;
+      rerender();
+    };
+  });
+
+  container.querySelectorAll('[data-edit-log]').forEach((row) => {
+    row.onclick = () => {
+      const log = state.logs.find((l) => l.id === Number(row.dataset.editLog));
+      if (log) onEditLog(log);
+    };
+  });
+}
+
+
+// --- js/ui/timetableImportView.js ---
+function renderTimetableImportView(
+  container,
+  defaultTargetPercent,
+  importState,
+  { onBack, onImportDrafts }
+) {
+  if (!importState.drafts) {
+    importState.selectedSem = CollegeSemester.SEM_2.code;
+    importState.selectedGroup = PracticalGroup.GR_A.code;
+    importState.drafts = buildCollegePreset(importState.selectedSem, importState.selectedGroup, defaultTargetPercent);
+    importState.nextId = 100;
+    importState.replaceExisting = false;
+    importState.previewImageUrl = null;
+    importState.statusMessage = '';
+    importState.isProcessing = false;
+  }
+
+  const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const selectedCount = importState.drafts.filter((d) => d.selected && d.name.trim().length > 0).length;
+
+  const rerender = () =>
+    renderTimetableImportView(container, defaultTargetPercent, importState, { onBack, onImportDrafts });
+
+  container.innerHTML = `
+    <div class="row" style="gap:10px">
+      <button type="button" class="icon-btn" id="impBack" aria-label="Back">${icon('back', 20)}</button>
+      <div class="col flex-1" style="gap:1px">
+        <h1 class="h2">Import Timetable</h1>
+        <span class="micro">Upload PDF / Image or pick semester schedule</span>
+      </div>
+    </div>
+
+    <div class="card col" style="gap:10px">
+      <div class="row" style="gap:10px">
+        <span style="color:var(--primary)">${icon('upload', 20)}</span>
+        <div class="col flex-1" style="gap:2px">
+          <span class="h3">Upload College Timetable</span>
+          <span class="micro">PDF files auto-extract subjects offline; photos preview above the editor.</span>
+        </div>
+      </div>
+      <input type="file" id="ttFileInput" accept="application/pdf,image/*" hidden/>
+      <button type="button" class="btn btn-primary btn-block" id="ttChooseBtn" ${importState.isProcessing ? 'disabled' : ''}>
+        ${icon('upload', 16)} ${importState.isProcessing ? 'Reading Timetable...' : 'Choose PDF or Image'}
+      </button>
+      ${
+        importState.statusMessage
+          ? `<div class="micro" style="color:var(--primary);font-weight:600">${escapeHtml(importState.statusMessage)}</div>`
+          : ''
+      }
+      ${
+        importState.previewImageUrl
+          ? `<img src="${escapeHtml(importState.previewImageUrl)}" alt="Uploaded timetable preview" class="preview-img"/>`
+          : ''
+      }
+    </div>
+
+    <div class="card col" style="gap:10px">
+      <div class="row" style="gap:8px">
+        <span style="color:var(--mint)">${icon('timetable', 18)}</span>
+        <span class="h3">Quick Semester & Group Grid</span>
+      </div>
+      <span class="micro">Select your semester and practical group to load Mon–Sat schedule automatically:</span>
+      <div class="segmented" id="semSeg">
+        ${Object.values(CollegeSemester)
+          .map((sem) => `<button type="button" data-sem="${sem.code}" class="${importState.selectedSem === sem.code ? 'active' : ''}">${sem.label}</button>`)
+          .join('')}
+      </div>
+      <div class="segmented" id="grpSeg">
+        ${Object.values(PracticalGroup)
+          .map((grp) => `<button type="button" data-grp="${grp.code}" class="${importState.selectedGroup === grp.code ? 'active' : ''}">${grp.label}</button>`)
+          .join('')}
+      </div>
+    </div>
+
+    <div class="row-between">
+      <h2 class="h2">Subjects (${selectedCount} selected)</h2>
+      <button type="button" class="btn btn-outline btn-sm" id="addCustomDraftBtn">${icon('plus', 14)} Add Subject</button>
+    </div>
+
+    ${importState.drafts
+      .map(
+        (d, idx) => `
+        <div class="card col" style="gap:10px" data-draft-idx="${idx}">
+          <div class="row-between">
+            <label class="check-row" style="font-weight:700">
+              <input type="checkbox" class="d-select" ${d.selected ? 'checked' : ''}/>
+              <span style="color:${d.colorHex}">${escapeHtml(d.code || `SUB ${idx + 1}`)}</span>
+            </label>
+            <button type="button" class="icon-btn d-remove" title="Remove" style="color:var(--red)">${icon('trash', 15)}</button>
+          </div>
+          <div class="grid-2">
+            <div class="field"><label>Code</label><input class="input d-code" value="${escapeHtml(d.code)}"/></div>
+            <div class="field"><label>Faculty</label><input class="input d-inst" value="${escapeHtml(d.instructor)}"/></div>
+          </div>
+          <div class="field"><label>Subject Name</label><input class="input d-name" value="${escapeHtml(d.name)}"/></div>
+          <div class="row" style="gap:16px">
+            <label class="check-row"><input type="checkbox" class="d-theory" ${d.hasTheory ? 'checked' : ''}/> Theory</label>
+            <label class="check-row"><input type="checkbox" class="d-practical" ${d.hasPractical ? 'checked' : ''}/> Practical</label>
+          </div>
+          <div class="chip-wrap">
+            ${dayNames
+              .map(
+                (dn, dIdx) =>
+                  `<button type="button" class="chip d-day ${d.scheduleDays.includes(dIdx + 1) ? 'active' : ''}" data-day="${dIdx + 1}">${dn}</button>`
+              )
+              .join('')}
+          </div>
+        </div>`
+      )
+      .join('')}
+
+    <div class="card col" style="gap:12px">
+      <label class="check-row">
+        <input type="checkbox" id="ttReplaceToggle" ${importState.replaceExisting ? 'checked' : ''}/>
+        <span>Replace existing subjects before importing</span>
+      </label>
+      <button type="button" class="btn btn-primary btn-block" id="ttImportSubmit" ${selectedCount === 0 ? 'disabled' : ''}>
+        ${icon('check', 16)} Import ${selectedCount} Subject${selectedCount === 1 ? '' : 's'}
+      </button>
+    </div>
+  `;
+
+  container.querySelector('#impBack').onclick = onBack;
+  container.querySelector('#ttChooseBtn').onclick = () => container.querySelector('#ttFileInput').click();
+
+  container.querySelector('#ttFileInput').onchange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    importState.isProcessing = true;
+    importState.statusMessage = 'Reading file...';
+    rerender();
+
+    try {
+      if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+        importState.previewImageUrl = null;
+        const buf = await file.arrayBuffer();
+        const text = await extractTextFromPdfBytes(new Uint8Array(buf));
+        const parsed = parseTimetableText(text, defaultTargetPercent);
+        if (parsed.length > 0) {
+          importState.drafts = parsed;
+          importState.statusMessage = `Extracted ${parsed.length} subjects from PDF (${file.name}). Review & edit below.`;
+        } else {
+          importState.statusMessage =
+            'PDF loaded (scanned/image PDF). Pick your semester grid below or edit the subjects manually.';
+        }
+      } else {
+        const reader = new FileReader();
+        await new Promise((resolve) => {
+          reader.onload = () => {
+            importState.previewImageUrl = reader.result;
+            resolve();
+          };
+          reader.readAsDataURL(file);
+        });
+        importState.statusMessage = `Timetable image "${file.name}" attached! Pick your semester & group below or customize any subject.`;
+      }
+    } catch {
+      importState.statusMessage = 'Could not auto-read file; select your semester preset or add subjects below.';
+    }
+    importState.isProcessing = false;
+    rerender();
+  };
+
+  container.querySelectorAll('#semSeg button').forEach((b) => {
+    b.onclick = () => {
+      importState.selectedSem = b.dataset.sem;
+      importState.drafts = buildCollegePreset(importState.selectedSem, importState.selectedGroup, defaultTargetPercent);
+      rerender();
+    };
+  });
+
+  container.querySelectorAll('#grpSeg button').forEach((b) => {
+    b.onclick = () => {
+      importState.selectedGroup = b.dataset.grp;
+      importState.drafts = buildCollegePreset(importState.selectedSem, importState.selectedGroup, defaultTargetPercent);
+      rerender();
+    };
+  });
+
+  container.querySelector('#addCustomDraftBtn').onclick = () => {
+    const id = importState.nextId++;
+    importState.drafts.push({
+      localId: id,
+      code: 'NEW',
+      name: 'New Subject',
+      instructor: '',
+      hasTheory: true,
+      hasPractical: false,
+      scheduleDays: [1, 3, 5],
+      targetPercent: defaultTargetPercent,
+      colorHex: SubjectColorPalette[id % SubjectColorPalette.length],
+      selected: true,
+    });
+    rerender();
+  };
+
+  container.querySelectorAll('[data-draft-idx]').forEach((card) => {
+    const idx = Number(card.dataset.draftIdx);
+    const d = importState.drafts[idx];
+    card.querySelector('.d-select').onchange = (e) => {
+      d.selected = e.target.checked;
+      rerender();
+    };
+    card.querySelector('.d-remove').onclick = () => {
+      importState.drafts.splice(idx, 1);
+      rerender();
+    };
+    card.querySelector('.d-code').oninput = (e) => {
+      d.code = e.target.value;
+    };
+    card.querySelector('.d-inst').oninput = (e) => {
+      d.instructor = e.target.value;
+    };
+    card.querySelector('.d-name').oninput = (e) => {
+      d.name = e.target.value;
+    };
+    card.querySelector('.d-theory').onchange = (e) => {
+      d.hasTheory = e.target.checked;
+    };
+    card.querySelector('.d-practical').onchange = (e) => {
+      d.hasPractical = e.target.checked;
+    };
+    card.querySelectorAll('.d-day').forEach((btn) => {
+      btn.onclick = () => {
+        const day = Number(btn.dataset.day);
+        if (d.scheduleDays.includes(day)) d.scheduleDays = d.scheduleDays.filter((x) => x !== day);
+        else d.scheduleDays = [...d.scheduleDays, day].sort((a, b) => a - b);
+        btn.classList.toggle('active', d.scheduleDays.includes(day));
+      };
+    });
+  });
+
+  container.querySelector('#ttReplaceToggle').onchange = (e) => {
+    importState.replaceExisting = e.target.checked;
+  };
+
+  container.querySelector('#ttImportSubmit').onclick = () => {
+    onImportDrafts(importState.drafts, importState.replaceExisting);
+  };
+}
+
+
+// --- js/ui/profileView.js ---
+function renderProfileView(
+  container,
+  modalRoot,
+  state,
+  themeMode,
+  {
+    onUpdateProfile,
+    onChangePassword,
+    onOpenImport,
+    onSyncHolidays,
+    onSaveCsv,
+    onShareCsv,
+    onLoadSample,
+    onClearWorkspace,
+    onChangeTheme,
+    onLogout,
+  }
+) {
+  const user = state.user;
+  const initials = (user.name || 'S')
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() || '')
+    .join('') || 'S';
+
+  const meta = [user.rollNumber, user.semester, user.college].filter(Boolean).join(' • ');
+
+  container.innerHTML = `
+    <h1 class="h1">Profile & Settings</h1>
+
+    <div class="card col" style="gap:12px">
+      <div class="row" style="gap:14px">
+        <div class="avatar-circle">${escapeHtml(initials)}</div>
+        <div class="col flex-1" style="gap:2px">
+          <div class="h2">${escapeHtml(user.name)}</div>
+          <div class="muted">${escapeHtml(user.email)}</div>
+          ${meta ? `<div class="micro" style="color:var(--primary);font-weight:600">${escapeHtml(meta)}</div>` : ''}
+        </div>
+      </div>
+      <div class="grid-2">
+        <button type="button" class="btn btn-outline btn-sm" id="pEditBtn">${icon('edit', 15)} Edit Profile</button>
+        <button type="button" class="btn btn-outline btn-sm" id="pPassBtn">${icon('lock', 15)} Password</button>
+      </div>
+    </div>
+
+    <div class="card col" style="gap:8px">
+      <div class="h3">College Timetable</div>
+      <div class="muted">Upload a college timetable PDF/image or load your semester & group schedule.</div>
+      <button type="button" class="btn btn-primary btn-block" id="pImportBtn">${icon('upload', 16)} Import Timetable (PDF / Image)</button>
+    </div>
+
+    <div class="card col" style="gap:10px">
+      <div class="row-between">
+        <span class="h3">Safe Percentage Goal</span>
+        <span class="h3" style="color:var(--primary)">${Math.round(user.defaultTargetPercent)}%</span>
+      </div>
+      <div class="chip-wrap" id="pTargetChips">
+        ${[75, 80, 85, 90]
+          .map((pct) => `<button type="button" class="chip ${Math.round(user.defaultTargetPercent) === pct ? 'active' : ''}" data-pct="${pct}">${pct}%</button>`)
+          .join('')}
+      </div>
+      <input type="range" id="pTargetRange" min="60" max="95" step="1" value="${Math.round(user.defaultTargetPercent)}"/>
+    </div>
+
+    <div class="card col" style="gap:10px">
+      <div class="row-between">
+        <span class="h3">Holiday Sync</span>
+        <span class="micro" style="color:var(--primary);font-weight:600">${state.holidays.length} saved • Sundays off</span>
+      </div>
+      <div class="chip-scroll" id="pRegionChips">
+        ${Object.values(HolidayRegion)
+          .map(
+            (r) =>
+              `<button type="button" class="chip ${user.holidayRegion.code === r.code ? 'active' : ''}" data-region="${r.code}">${escapeHtml(r.label)}</button>`
+          )
+          .join('')}
+      </div>
+      <label class="row-between" style="cursor:pointer">
+        <div class="col flex-1" style="gap:1px">
+          <span style="font-size:13.5px;font-weight:500">Include Western Odisha & Local Festivals</span>
+          <span class="micro">${user.lastHolidaySync ? `Last synced: ${escapeHtml(user.lastHolidaySync)}` : 'Auto-syncs on internet connection'}</span>
+        </div>
+        <input type="checkbox" id="pLocalSwitch" ${user.includeLocalHolidays ? 'checked' : ''} style="width:20px;height:20px"/>
+      </label>
+      <button type="button" class="btn btn-outline btn-block" id="pSyncHolBtn" ${state.isSyncingHolidays ? 'disabled' : ''}>
+        ${icon('globe', 16)} ${state.isSyncingHolidays ? 'Syncing Holidays...' : 'Sync Holidays Now'}
+      </button>
+    </div>
+
+    <div class="card col" style="gap:10px">
+      <div class="h3">Appearance</div>
+      <div class="segmented" id="pThemeSeg">
+        <button type="button" data-theme="auto" class="${themeMode === 'auto' ? 'active' : ''}">System</button>
+        <button type="button" data-theme="light" class="${themeMode === 'light' ? 'active' : ''}">Light</button>
+        <button type="button" data-theme="dark" class="${themeMode === 'dark' ? 'active' : ''}">Dark</button>
+      </div>
+    </div>
+
+    <div class="card card-sky col" style="gap:6px">
+      <div class="row" style="gap:8px;color:var(--sky)">
+        ${icon('smartphone', 18)}
+        <span class="h3" style="color:var(--sky)">Install on iPhone 15 & Android</span>
+      </div>
+      <div class="micro" style="color:var(--text)">
+        <b>iPhone (Safari):</b> Tap <b>Share</b> button → <b>Add to Home Screen</b>.<br/>
+        <b>Android (Chrome):</b> Tap <b>⋮ Menu</b> → <b>Install App</b>. Runs full-screen offline!
+      </div>
+    </div>
+
+    <div class="card col" style="gap:10px">
+      <div class="h3">Attendance Report</div>
+      <div class="muted">${state.logs.length} logged sessions across ${state.subjects.length} subjects.</div>
+      <div class="grid-2">
+        <button type="button" class="btn btn-outline btn-sm" id="pSaveCsv">${icon('download', 15)} Save CSV</button>
+        <button type="button" class="btn btn-outline btn-sm" id="pShareCsv">${icon('share', 15)} Share CSV</button>
+      </div>
+    </div>
+
+    <div class="card card-primary-soft col" style="gap:8px">
+      <div class="h3">About & Developer</div>
+      <div class="micro">CampusPulse v2.0.0 · Web App & PWA</div>
+      <div class="divider"></div>
+      <div style="font-weight:600;font-size:14px">Developer: Premjit Choudhury (PC)</div>
+      <a href="mailto:pcworks.in@gmail.com" class="btn btn-outline btn-sm btn-block" style="text-decoration:none">
+        ${icon('mail', 15)} pcworks.in@gmail.com
+      </a>
+    </div>
+
+    <div class="card col" style="gap:10px">
+      <button type="button" class="btn btn-outline btn-block" id="pSampleBtn">${icon('refresh', 15)} Load Sample Subjects</button>
+      <button type="button" class="btn btn-danger-outline btn-block" id="pClearBtn">${icon('trash', 15)} Clear All Data</button>
+      <button type="button" class="btn btn-danger btn-block" id="pLogoutBtn">${icon('logout', 15)} Sign Out</button>
+    </div>
+  `;
+
+  container.querySelector('#pImportBtn').onclick = onOpenImport;
+  container.querySelector('#pSyncHolBtn').onclick = onSyncHolidays;
+  container.querySelector('#pSaveCsv').onclick = onSaveCsv;
+  container.querySelector('#pShareCsv').onclick = onShareCsv;
+  container.querySelector('#pLogoutBtn').onclick = onLogout;
+
+  container.querySelectorAll('#pTargetChips button').forEach((b) => {
+    b.onclick = () =>
+      onUpdateProfile({
+        ...user,
+        defaultTargetPercent: Number(b.dataset.pct),
+        holidayRegion: user.holidayRegion.code,
+      });
+  });
+
+  container.querySelector('#pTargetRange').onchange = (e) => {
+    onUpdateProfile({
+      ...user,
+      defaultTargetPercent: Number(e.target.value),
+      holidayRegion: user.holidayRegion.code,
+    });
+  };
+
+  container.querySelectorAll('#pRegionChips button').forEach((b) => {
+    b.onclick = () =>
+      onUpdateProfile({
+        ...user,
+        holidayRegion: b.dataset.region,
+      });
+  });
+
+  container.querySelector('#pLocalSwitch').onchange = (e) => {
+    onUpdateProfile({
+      ...user,
+      holidayRegion: user.holidayRegion.code,
+      includeLocalHolidays: e.target.checked,
+    });
+  };
+
+  container.querySelectorAll('#pThemeSeg button').forEach((b) => {
+    b.onclick = () => onChangeTheme(b.dataset.theme);
+  });
+
+  container.querySelector('#pEditBtn').onclick = () => {
+    openModal(
+      modalRoot,
+      `
+      <div class="row-between"><h2 class="h2">Edit Profile</h2><button type="button" class="icon-btn" id="mClose" style="transform:rotate(45deg)">${icon('plus', 18)}</button></div>
+      <div class="field"><label>Full Name</label><input class="input" id="epName" value="${escapeHtml(user.name)}"/></div>
+      <div class="grid-2">
+        <div class="field"><label>Roll Number</label><input class="input" id="epRoll" value="${escapeHtml(user.rollNumber)}"/></div>
+        <div class="field"><label>Semester</label><input class="input" id="epSem" value="${escapeHtml(user.semester)}"/></div>
+      </div>
+      <div class="field"><label>College</label><input class="input" id="epCol" value="${escapeHtml(user.college)}"/></div>
+      <button type="button" class="btn btn-primary btn-block" id="epSave">Save Profile</button>
+    `,
+      (sheet, close) => {
+        sheet.querySelector('#mClose').onclick = close;
+        sheet.querySelector('#epSave').onclick = () => {
+          onUpdateProfile({
+            name: sheet.querySelector('#epName').value,
+            rollNumber: sheet.querySelector('#epRoll').value,
+            semester: sheet.querySelector('#epSem').value,
+            college: sheet.querySelector('#epCol').value,
+            defaultTargetPercent: user.defaultTargetPercent,
+            holidayRegion: user.holidayRegion.code,
+            includeLocalHolidays: user.includeLocalHolidays,
+          });
+          close();
+        };
+      }
+    );
+  };
+
+  container.querySelector('#pPassBtn').onclick = () => {
+    openModal(
+      modalRoot,
+      `
+      <div class="row-between"><h2 class="h2">Change Password</h2><button type="button" class="icon-btn" id="mClose" style="transform:rotate(45deg)">${icon('plus', 18)}</button></div>
+      <div class="field"><label>Current Password</label><input type="password" class="input" id="cpCur"/></div>
+      <div class="field"><label>New Password (min 6 chars)</label><input type="password" class="input" id="cpNew"/></div>
+      <div id="cpErr" class="micro" style="color:var(--red)"></div>
+      <button type="button" class="btn btn-primary btn-block" id="cpSave">Update Password</button>
+    `,
+      (sheet, close) => {
+        sheet.querySelector('#mClose').onclick = close;
+        sheet.querySelector('#cpSave').onclick = async () => {
+          try {
+            await onChangePassword(sheet.querySelector('#cpCur').value, sheet.querySelector('#cpNew').value);
+            close();
+          } catch (e) {
+            sheet.querySelector('#cpErr').textContent = e.message || 'Failed to update password';
+          }
+        };
+      }
+    );
+  };
+
+  container.querySelector('#pSampleBtn').onclick = () => {
+    openModal(
+      modalRoot,
+      `
+      <h2 class="h2">Load Sample Subjects?</h2>
+      <p class="muted" style="margin:0">Append the 5 sample subjects and logs, or replace your current subjects cleanly.</p>
+      <div class="col" style="gap:8px">
+        <button type="button" class="btn btn-primary btn-block" id="sReplace">Replace Current & Load Sample</button>
+        <button type="button" class="btn btn-outline btn-block" id="sAppend">Add Alongside Current</button>
+        <button type="button" class="btn btn-ghost btn-block" id="sCancel">Cancel</button>
+      </div>
+    `,
+      (sheet, close) => {
+        sheet.querySelector('#sReplace').onclick = () => {
+          onLoadSample(true);
+          close();
+        };
+        sheet.querySelector('#sAppend').onclick = () => {
+          onLoadSample(false);
+          close();
+        };
+        sheet.querySelector('#sCancel').onclick = close;
+      }
+    );
+  };
+
+  container.querySelector('#pClearBtn').onclick = () => {
+    openModal(
+      modalRoot,
+      `
+      <h2 class="h2">Clear All Data?</h2>
+      <p class="muted" style="margin:0">This removes all your subjects and attendance logs. Your account stays signed in.</p>
+      <div class="grid-2">
+        <button type="button" class="btn btn-ghost" id="cCancel">Cancel</button>
+        <button type="button" class="btn btn-danger" id="cConfirm">Clear All</button>
+      </div>
+    `,
+      (sheet, close) => {
+        sheet.querySelector('#cCancel').onclick = close;
+        sheet.querySelector('#cConfirm').onclick = () => {
+          onClearWorkspace();
+          close();
+        };
+      }
+    );
+  };
+}
+
+
+// --- js/main.js ---
+
+
+
+
+
+
+
+
+
+
+
+const THEME_KEY = 'campuspulse_theme_mode';
+
+function applyTheme(mode) {
+  const root = document.documentElement;
+  if (mode === 'light' || mode === 'dark') {
+    root.setAttribute('data-theme', mode);
+  } else {
+    root.removeAttribute('data-theme');
+  }
+  localStorage.setItem(THEME_KEY, mode);
+}
+
+function downloadFile(filename, content, mime = 'text/csv;charset=utf-8') {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function boot() {
+  const appRoot = document.getElementById('app');
+  const modalRoot = document.getElementById('modalRoot');
+  const toastRoot = document.getElementById('toastRoot');
+  const splash = document.getElementById('splash');
+
+  let themeMode = localStorage.getItem(THEME_KEY) || 'auto';
+  applyTheme(themeMode);
+
+  if (splash) {
+    splash.querySelector('.splash-logo-slot').innerHTML = logoSvg(88);
+  }
+
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+
+  const store = new CampusStore();
+
+  const navState = {
+    tab: 'dashboard', // 'dashboard' | 'subjects' | 'calendar' | 'profile'
+    activeSubjectId: null,
+    showingImport: false,
+    subjectsFilter: { subjectQuery: '', showArchivedSubjects: false },
+    detailState: {},
+    calState: {},
+    importState: {},
+  };
+
+  let toastTimer = null;
+
+  const renderToast = (msg) => {
+    if (!msg) {
+      toastRoot.innerHTML = '';
+      return;
+    }
+    toastRoot.innerHTML = `<div class="toast">${escapeHtml(msg)}</div>`;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      store.clearToast();
+    }, 2600);
+  };
+
+  const openSubjectEditor = (initial = null) => {
+    const st = store.getViewState();
+    openSubjectModal(modalRoot, {
+      initial,
+      defaultTarget: st.user?.defaultTargetPercent ?? 80,
+      onSave: (payload) => store.upsertSubject(payload),
+    });
+  };
+
+  const openLogEditor = ({ log = null, subjectId = null, classType = null, date = todayIso() } = {}) => {
+    const st = store.getViewState();
+    const subjects = st.subjects.filter((s) => !s.isArchived);
+    if (!subjects.length) {
+      store.showToast('Add or import a subject first');
+      return;
+    }
+    openLogModal(modalRoot, {
+      subjects,
+      initialLog: log,
+      initialSubjectId: subjectId,
+      initialClassType: classType,
+      initialDate: date,
+      onSave: (payload) => {
+        store.upsertAttendanceLog(payload);
+        store.showToast(payload.logId ? 'Attendance updated' : 'Attendance logged');
+      },
+      onDelete: (logId) => store.deleteAttendanceLog(logId),
+    });
+  };
+
+  const renderApp = (state) => {
+    renderToast(state.toast);
+
+    if (!state.initialized) return;
+
+    if (!state.user) {
+      navState.activeSubjectId = null;
+      navState.showingImport = false;
+      renderLoginView(appRoot, { store });
+      return;
+    }
+
+    const detailSummary =
+      navState.activeSubjectId != null
+        ? state.summaries.find((s) => s.subject.id === navState.activeSubjectId) || null
+        : null;
+    if (navState.activeSubjectId != null && !detailSummary) {
+      navState.activeSubjectId = null;
+    }
+
+    const showBottomNav = !navState.showingImport && !detailSummary;
+
+    appRoot.innerHTML = `
+      <div class="app-shell">
+        <main class="main-scroll" id="screenMount"></main>
+        ${
+          showBottomNav
+            ? `<nav class="bottom-nav" aria-label="Primary Navigation">
+                <button type="button" class="nav-item ${navState.tab === 'dashboard' ? 'active' : ''}" data-tab="dashboard">${icon('home', 20)}<span>Today</span></button>
+                <button type="button" class="nav-item ${navState.tab === 'subjects' ? 'active' : ''}" data-tab="subjects">${icon('book', 20)}<span>Subjects</span></button>
+                <button type="button" class="nav-item ${navState.tab === 'calendar' ? 'active' : ''}" data-tab="calendar">${icon('calendar', 20)}<span>Calendar</span></button>
+                <button type="button" class="nav-item ${navState.tab === 'profile' ? 'active' : ''}" data-tab="profile">${icon('user', 20)}<span>Profile</span></button>
+              </nav>`
+            : ''
+        }
+      </div>
+    `;
+
+    const mount = appRoot.querySelector('#screenMount');
+
+    appRoot.querySelectorAll('[data-tab]').forEach((btn) => {
+      btn.onclick = () => {
+        navState.tab = btn.dataset.tab;
+        navState.activeSubjectId = null;
+        navState.showingImport = false;
+        renderApp(store.getViewState());
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      };
+    });
+
+    if (navState.showingImport) {
+      renderTimetableImportView(mount, state.user.defaultTargetPercent, navState.importState, {
+        onBack: () => {
+          navState.showingImport = false;
+          renderApp(store.getViewState());
+        },
+        onImportDrafts: (drafts, replaceExisting) => {
+          store.importTimetableDrafts(drafts, replaceExisting);
+          navState.showingImport = false;
+          navState.tab = 'subjects';
+          renderApp(store.getViewState());
+        },
+      });
+      return;
+    }
+
+    if (detailSummary) {
+      renderSubjectDetailView(mount, detailSummary, navState.detailState, {
+        onBack: () => {
+          navState.activeSubjectId = null;
+          renderApp(store.getViewState());
+        },
+        onEditSubject: (s) => openSubjectEditor(s),
+        onToggleArchive: (s, archived) => store.setSubjectArchived(s.id, archived),
+        onDeleteSubject: (s) => {
+          openModal(
+            modalRoot,
+            `
+            <h2 class="h2">Delete ${escapeHtml(s.code)}?</h2>
+            <p class="muted" style="margin:0">Remove "${escapeHtml(s.name)}" and all logged attendance sessions?</p>
+            <div class="grid-2">
+              <button type="button" class="btn btn-ghost" id="dCancel">Cancel</button>
+              <button type="button" class="btn btn-danger" id="dConfirm">Delete</button>
+            </div>
+          `,
+            (sheet, close) => {
+              sheet.querySelector('#dCancel').onclick = close;
+              sheet.querySelector('#dConfirm').onclick = () => {
+                navState.activeSubjectId = null;
+                store.deleteSubject(s.id);
+                close();
+              };
+            }
+          );
+        },
+        onOpenAddLog: (subjectId, classType) => openLogEditor({ subjectId, classType }),
+        onOpenEditLog: (log) => openLogEditor({ log }),
+      });
+      return;
+    }
+
+    if (navState.tab === 'dashboard') {
+      renderDashboardView(mount, state, {
+        onQuickMark: (subj, classType, status) => store.quickMarkToday(subj, classType, status),
+        onOpenLogModal: (subjectId, classType) => openLogEditor({ subjectId, classType }),
+        onOpenAddSubject: () => openSubjectEditor(null),
+        onOpenImport: () => {
+          navState.showingImport = true;
+          renderApp(store.getViewState());
+        },
+        onOpenSubject: (id) => {
+          navState.activeSubjectId = id;
+          navState.detailState = {};
+          renderApp(store.getViewState());
+        },
+        onGoToSubjects: () => {
+          navState.tab = 'subjects';
+          renderApp(store.getViewState());
+        },
+        onGoToCalendar: () => {
+          navState.tab = 'calendar';
+          renderApp(store.getViewState());
+        },
+      });
+    } else if (navState.tab === 'subjects') {
+      renderSubjectsView(mount, state, navState.subjectsFilter, {
+        onOpenSubject: (id) => {
+          navState.activeSubjectId = id;
+          navState.detailState = {};
+          renderApp(store.getViewState());
+        },
+        onOpenAddSubject: () => openSubjectEditor(null),
+        onOpenImport: () => {
+          navState.showingImport = true;
+          renderApp(store.getViewState());
+        },
+      });
+    } else if (navState.tab === 'calendar') {
+      renderCalendarView(mount, state, navState.calState, {
+        onSyncHolidays: () => store.syncHolidays({ silent: false }),
+        onOpenAddHoliday: (initialDate) =>
+          openAddHolidayModal(modalRoot, {
+            initialDate,
+            onSave: (p) => store.addCustomHoliday(p),
+          }),
+        onDeleteHoliday: (id) => store.deleteHoliday(id),
+        onAddLogForDate: (date) => openLogEditor({ date }),
+        onEditLog: (log) => openLogEditor({ log }),
+      });
+    } else if (navState.tab === 'profile') {
+      renderProfileView(mount, modalRoot, state, themeMode, {
+        onUpdateProfile: (p) => store.updateProfile(p),
+        onChangePassword: (cur, nxt) => store.changePassword(cur, nxt),
+        onOpenImport: () => {
+          navState.showingImport = true;
+          renderApp(store.getViewState());
+        },
+        onSyncHolidays: () => store.syncHolidays({ silent: false }),
+        onSaveCsv: () => {
+          const csv = store.buildCsvExport();
+          downloadFile(`campuspulse_attendance_${todayIso()}.csv`, csv);
+          store.showToast('CSV downloaded');
+        },
+        onShareCsv: async () => {
+          const csv = store.buildCsvExport();
+          const fileName = `campuspulse_attendance_${todayIso()}.csv`;
+          if (navigator.share) {
+            try {
+              const file = new File([csv], fileName, { type: 'text/csv' });
+              if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                await navigator.share({ title: 'CampusPulse Attendance CSV', files: [file] });
+                return;
+              }
+              await navigator.share({ title: 'CampusPulse Attendance CSV', text: csv });
+              return;
+            } catch {
+              // User cancelled or file share unsupported -> download fallback
+            }
+          }
+          downloadFile(fileName, csv);
+          store.showToast('CSV exported');
+        },
+        onLoadSample: (clear) => store.loadSampleSemester(clear),
+        onClearWorkspace: () => store.clearWorkspace(),
+        onChangeTheme: (mode) => {
+          themeMode = mode;
+          applyTheme(mode);
+          renderApp(store.getViewState());
+        },
+        onLogout: () => store.logout(),
+      });
+    }
+  };
+
+  store.subscribe(renderApp);
+  await store.init();
+
+  setTimeout(() => {
+    if (splash) {
+      splash.classList.add('hide');
+      setTimeout(() => splash.remove(), 450);
+    }
+  }, 650);
+}
+
+boot();
+
+</script>
+</body>
+</html>

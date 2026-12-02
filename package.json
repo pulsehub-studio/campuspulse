@@ -1,0 +1,12 @@
+{
+  "name": "campuspulse-web",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "CampusPulse attendance & timetable tracker — Installable iOS/Android PWA & Web App",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "build": "node build.mjs",
+    "dev": "python3 -m http.server 8080 -d src"
+  }
+}
