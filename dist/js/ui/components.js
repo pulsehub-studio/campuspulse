@@ -88,55 +88,96 @@ export function openModal(modalRoot, html, onBind) {
   onBind(modalRoot.querySelector('.modal-sheet'), close);
 }
 
-export function openSubjectModal(modalRoot, { initial = null, defaultTarget = 80, onSave }) {
+export function openSubjectModal(modalRoot, { initial = null, defaultTarget = 75, onSave }) {
   let colorHex = initial?.colorHex || SubjectColorPalette[0];
   let days = new Set(initial?.scheduleDays || [1, 3, 5]);
-  const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  let prDays = new Set(initial?.practicalDays?.length ? initial.practicalDays : initial?.scheduleDays || [2, 4]);
+  const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-  const html = `
-    <div class="row-between">
-      <h2 class="h2">${initial ? 'Edit Subject' : 'Add Subject'}</h2>
-      <button type="button" class="icon-btn" id="mClose">${icon('plus', 18)}</button>
-    </div>
-    <div class="field"><label>Subject Code</label><input id="fCode" class="input" placeholder="e.g. PATHO" value="${escapeHtml(initial?.code || '')}"/></div>
-    <div class="field"><label>Subject Name</label><input id="fName" class="input" placeholder="e.g. Pathophysiology" value="${escapeHtml(initial?.name || '')}"/></div>
-    <div class="grid-2">
-      <div class="field"><label>Faculty Initials</label><input id="fInst" class="input" placeholder="SNM" value="${escapeHtml(initial?.instructor || '')}"/></div>
-      <div class="field"><label>Target %</label><input id="fTarget" class="input" type="number" min="1" max="100" value="${initial?.targetPercent ?? defaultTarget}"/></div>
-    </div>
-    <div class="row" style="gap:16px">
-      <label class="check-row"><input type="checkbox" id="fTheory" ${initial?.hasTheory ?? true ? 'checked' : ''}/> Theory</label>
-      <label class="check-row"><input type="checkbox" id="fPractical" ${initial?.hasPractical ?? false ? 'checked' : ''}/> Practical</label>
-    </div>
-    <div class="field">
-      <label>Weekly Schedule</label>
-      <div class="chip-wrap" id="fDays">
-        ${dayNames
-          .map((d, idx) => `<button type="button" class="chip ${days.has(idx + 1) ? 'active' : ''}" data-day="${idx + 1}">${d}</button>`)
-          .join('')}
-      </div>
-    </div>
-    <div class="field">
-      <label>Accent Color</label>
-      <div class="row" style="gap:10px" id="fColors">
-        ${SubjectColorPalette.map(
-          (hex) => `<button type="button" class="color-swatch ${hex === colorHex ? 'active' : ''}" data-color="${hex}" style="background:${hex}"></button>`
-        ).join('')}
-      </div>
-    </div>
-    <div id="fErr" class="micro" style="color:var(--red)"></div>
-    <button type="button" class="btn btn-primary btn-block" id="mSave">${initial ? 'Save Changes' : 'Add Subject'}</button>
-  `;
+  const renderModal = (sheet, close) => {
+    const hasTheoryChecked = sheet ? sheet.querySelector('#fTheory')?.checked ?? true : initial?.hasTheory ?? true;
+    const hasPracticalChecked = sheet ? sheet.querySelector('#fPractical')?.checked ?? false : initial?.hasPractical ?? false;
 
-  openModal(modalRoot, html, (sheet, close) => {
+    const html = `
+      <div class="row-between">
+        <h2 class="h2">${initial ? 'Edit Subject' : 'Add Subject'}</h2>
+        <button type="button" class="icon-btn" id="mClose">${icon('plus', 18)}</button>
+      </div>
+      <div class="field"><label>Subject Code</label><input id="fCode" class="input" placeholder="e.g. CS201 / MATH101" value="${escapeHtml(sheet ? sheet.querySelector('#fCode').value : initial?.code || '')}"/></div>
+      <div class="field"><label>Subject Name</label><input id="fName" class="input" placeholder="e.g. Data Structures / Calculus" value="${escapeHtml(sheet ? sheet.querySelector('#fName').value : initial?.name || '')}"/></div>
+      <div class="grid-2">
+        <div class="field"><label>Faculty Name / Initials</label><input id="fInst" class="input" placeholder="Dr. Rao" value="${escapeHtml(sheet ? sheet.querySelector('#fInst').value : initial?.instructor || '')}"/></div>
+        <div class="field"><label>Target %</label><input id="fTarget" class="input" type="number" min="1" max="100" value="${sheet ? sheet.querySelector('#fTarget').value : initial?.targetPercent ?? defaultTarget}"/></div>
+      </div>
+      <div class="row" style="gap:16px">
+        <label class="check-row"><input type="checkbox" id="fTheory" ${hasTheoryChecked ? 'checked' : ''}/> Theory</label>
+        <label class="check-row"><input type="checkbox" id="fPractical" ${hasPracticalChecked ? 'checked' : ''}/> Practical / Lab</label>
+      </div>
+      ${
+        hasTheoryChecked
+          ? `<div class="field">
+              <label>${hasPracticalChecked ? 'Theory Days (Mon–Sat)' : 'Class Days (Mon–Sat)'}</label>
+              <div class="chip-wrap" id="fDays">
+                ${dayNames
+                  .map((d, idx) => `<button type="button" class="chip ${days.has(idx + 1) ? 'active' : ''}" data-day="${idx + 1}">${d}</button>`)
+                  .join('')}
+              </div>
+            </div>`
+          : ''
+      }
+      ${
+        hasPracticalChecked
+          ? `<div class="field">
+              <label>Practical / Lab Days (Mon–Sat)</label>
+              <div class="chip-wrap" id="fPrDays">
+                ${dayNames
+                  .map((d, idx) => `<button type="button" class="chip ${prDays.has(idx + 1) ? 'active' : ''}" data-day="${idx + 1}">${d}</button>`)
+                  .join('')}
+              </div>
+            </div>`
+          : ''
+      }
+      <div class="field">
+        <label>Accent Color</label>
+        <div class="row" style="gap:10px" id="fColors">
+          ${SubjectColorPalette.map(
+            (hex) => `<button type="button" class="color-swatch ${hex === colorHex ? 'active' : ''}" data-color="${hex}" style="background:${hex}"></button>`
+          ).join('')}
+        </div>
+      </div>
+      <div id="fErr" class="micro" style="color:var(--red)"></div>
+      <button type="button" class="btn btn-primary btn-block" id="mSave">${initial ? 'Save Changes' : 'Add Subject'}</button>
+    `;
+
+    sheet.innerHTML = html;
     sheet.querySelector('#mClose').style.transform = 'rotate(45deg)';
     sheet.querySelector('#mClose').onclick = close;
+    sheet.querySelector('#fTheory').onchange = () => {
+      if (!sheet.querySelector('#fTheory').checked && !sheet.querySelector('#fPractical').checked) {
+        sheet.querySelector('#fTheory').checked = true;
+      }
+      renderModal(sheet, close);
+    };
+    sheet.querySelector('#fPractical').onchange = () => {
+      if (!sheet.querySelector('#fPractical').checked && !sheet.querySelector('#fTheory').checked) {
+        sheet.querySelector('#fPractical').checked = true;
+      }
+      renderModal(sheet, close);
+    };
     sheet.querySelectorAll('#fDays button').forEach((btn) => {
       btn.onclick = () => {
         const d = Number(btn.dataset.day);
         if (days.has(d)) days.delete(d);
         else days.add(d);
         btn.classList.toggle('active', days.has(d));
+      };
+    });
+    sheet.querySelectorAll('#fPrDays button').forEach((btn) => {
+      btn.onclick = () => {
+        const d = Number(btn.dataset.day);
+        if (prDays.has(d)) prDays.delete(d);
+        else prDays.add(d);
+        btn.classList.toggle('active', prDays.has(d));
       };
     });
     sheet.querySelectorAll('#fColors button').forEach((btn) => {
@@ -163,11 +204,14 @@ export function openSubjectModal(modalRoot, { initial = null, defaultTarget = 80
         colorHex,
         hasTheory: hasTheory || !hasPractical,
         hasPractical,
-        scheduleDays: Array.from(days).sort((a, b) => a - b),
+        scheduleDays: hasTheory ? Array.from(days).sort((a, b) => a - b) : [],
+        practicalDays: hasPractical ? Array.from(prDays).sort((a, b) => a - b) : [],
       });
       close();
     };
-  });
+  };
+
+  openModal(modalRoot, '', (sheet, close) => renderModal(sheet, close));
 }
 
 export function openLogModal(modalRoot, { subjects, initialLog = null, initialSubjectId = null, initialClassType = null, initialDate = todayIso(), onSave, onDelete }) {

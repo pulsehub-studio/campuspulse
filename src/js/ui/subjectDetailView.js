@@ -71,11 +71,15 @@ export function renderSubjectDetailView(
 
     <div class="card col" style="gap:10px">
       <div class="h3">Session Breakdown</div>
-      <div class="grid-5">
+      <div class="${s.hasTheory ? 'grid-5' : 'grid-2'}" style="${s.hasTheory ? '' : 'grid-template-columns:repeat(3,1fr)'}">
         <div class="metric-box"><div style="font-weight:800;color:#10B981">${m.presentCount}</div><div class="micro">Present</div></div>
         <div class="metric-box"><div style="font-weight:800;color:#EF4444">${m.absentCount}</div><div class="micro">Absent</div></div>
-        <div class="metric-box"><div style="font-weight:800;color:#4F46E5">${m.extraClassCount}</div><div class="micro">Extra</div></div>
-        <div class="metric-box"><div style="font-weight:800;color:#F59E0B">${m.replacedCount}</div><div class="micro">Replaced</div></div>
+        ${
+          s.hasTheory
+            ? `<div class="metric-box"><div style="font-weight:800;color:#4F46E5">${m.extraClassCount}</div><div class="micro">Extra</div></div>
+               <div class="metric-box"><div style="font-weight:800;color:#F59E0B">${m.replacedCount}</div><div class="micro">Replaced</div></div>`
+            : ''
+        }
         <div class="metric-box"><div style="font-weight:800;color:#64748B">${m.cancelledCount}</div><div class="micro">Cancel</div></div>
       </div>
       <div class="divider"></div>
@@ -177,8 +181,12 @@ export function renderSubjectDetailView(
   });
   container.querySelectorAll('#simTypeSeg button').forEach((b) => {
     b.onclick = () => {
-      detailState.simType = b.dataset.type;
-      rerender();
+      if (detailState.simType !== b.dataset.type) {
+        detailState.simType = b.dataset.type;
+        detailState.attendMore = 0;
+        detailState.missMore = 0;
+        rerender();
+      }
     };
   });
   container.querySelector('#simAttPlus').onclick = () => {

@@ -92,10 +92,14 @@ export function projectTargetMetrics(
 
   if (diffBp >= 0) {
     const safeToMiss = Math.floor(diffBp / targetBp);
-    const statusBand = safeToMiss === 0 || pct < target + 5.0 ? StatusBand.BORDERLINE : StatusBand.SAFE;
+    const statusBand = target < 100 && (safeToMiss === 0 || pct < target + 5.0) ? StatusBand.BORDERLINE : StatusBand.SAFE;
     const noun = safeToMiss === 1 ? singularUnit : pluralUnit;
     const guidanceText =
-      safeToMiss > 0 ? `Safe to skip ${safeToMiss} ${noun}` : `0 skips left — attend next ${singularUnit}`;
+      safeToMiss > 0
+        ? `Safe to skip ${safeToMiss} ${noun}`
+        : target >= 100
+        ? `On track at 100% — don't miss next ${singularUnit}`
+        : `0 skips left — attend next ${singularUnit}`;
 
     return {
       targetPercent: target,

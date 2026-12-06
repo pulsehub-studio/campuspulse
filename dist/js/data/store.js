@@ -4,25 +4,23 @@ import {
   normalizeTargetPercent,
   projectTargetMetrics,
 } from '../domain/attendanceCalculator.js';
-import { addDays, dayOfWeekMon1ToSun7, nowIsoTimestamp, todayIso } from '../domain/dateUtils.js';
+import { nowIsoTimestamp, todayIso } from '../domain/dateUtils.js';
 import { buildAttendanceCsv } from '../domain/exportUtils.js';
 import { fetchHolidays, isSunday, westernOdishaLocalHolidays } from '../domain/holidaySyncService.js';
 import {
   AttendanceStatus,
   ClassType,
+  HolidayKind,
   HolidayRegion,
   holidayKindFromCode,
   holidayRegionFromCode,
   statusesForClassType,
 } from '../domain/models.js';
 import { generateSalt, hashPassword, verifyPassword } from '../domain/passwordHasher.js';
-import { CollegeSemester, PracticalGroup, buildCollegePreset } from '../domain/timetableImporter.js';
 
-const STORAGE_KEY = 'campuspulse_web_db_v2';
-const SESSION_KEY = 'campuspulse_web_session_v2';
-
-export const DEMO_EMAIL = 'alex@campus.edu';
-export const DEMO_PASSWORD = 'student123';
+const STORAGE_KEY = 'campuspulse_web_db_v3';
+const SESSION_KEY = 'campuspulse_web_session_v3';
+export const EMAIL_REGEX = /^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
 
 function createMemoryStorage() {
   const map = new Map();
@@ -43,13 +41,28 @@ function getStorage() {
 }
 
 function createEmptyDb() {
-  return {
-    nextId: 1,
-    users: [],
-    subjects: [],
-    logs: [],
-    holidays: [],
-  };
+  return { nextId: 1, users: [], subjects: [], logs: [], holidays: [] };
+}
+
+function fallbackNationalHolidays(regionCode, userId, includeLocal) {
+  const list =
+    regionCode === HolidayRegion.IN.code || regionCode === HolidayRegion.WESTERN_ODISHA.code
+      ? [
+          ['2026-01-26', 'Republic Day'],
+          ['2026-08-15', 'Independence Day'],
+          ['2026-10-02', 'Gandhi Jayanti'],
+          ['2026-12-25', 'Christmas Day'],
+          ['2027-01-26', 'Republic Day'],
+          ['2027-08-15', 'Independence Day'],
+          ['2027-10-02', 'Gandhi Jayanti'],
+          ['2027-12-25', 'Christmas Day'],
+        ].map(([date, title]) => ({ id: 0, userId, date, title, kind: HolidayKind.NATIONAL.code, isCustom: false }))
+      : [];
+
+  if (regionCode === HolidayRegion.WESTERN_ODISHA.code && includeLocal) {
+    return [...westernOdishaLocalHolidays(userId), ...list].sort((a, b) => a.date.localeCompare(b.date));
+  }
+  return list;
 }
 
 export class CampusStore {
@@ -59,6 +72,7 @@ export class CampusStore {
     this.db = this._loadDb();
     this.state = {
       initialized: false,
+      hasRegisteredAccounts: this.db.users.length > 0,
       user: null,
       subjects: [],
       logs: [],
@@ -99,21 +113,19 @@ export class CampusStore {
   }
 
   _allocId() {
-    const id = this.db.nextId++;
-    return id;
+    return this.db.nextId++;
   }
 
   async init() {
-    await this.ensureDemoUserSeeded();
     const session = this._readSession();
     let user = null;
     if (session?.rememberMe && session.userId) {
       user = this.db.users.find((u) => u.id === session.userId) || null;
     }
     this.state.initialized = true;
+    this.state.hasRegisteredAccounts = this.db.users.length > 0;
     this._hydrateUser(user);
     if (user) {
-      // Quietly refresh holidays online if supported
       this.syncHolidays({ silent: true });
     }
   }
@@ -135,113 +147,16 @@ export class CampusStore {
     this.storage.setItem(SESSION_KEY, JSON.stringify({ userId: null, rememberMe: false }));
   }
 
-  async ensureDemoUserSeeded() {
-    if (this.db.users.some((u) => u.email === DEMO_EMAIL)) return;
-    const now = nowIsoTimestamp();
-    const salt = generateSalt();
-    const passwordHash = await hashPassword(DEMO_PASSWORD, salt);
-    const userId = this._allocId();
-
-    this.db.users.push({
-      id: userId,
-      name: 'Aarav Verma',
-      email: DEMO_EMAIL,
-      rollNumber: '2026-018',
-      college: 'Barpali College',
-      semester: '2nd SEM',
-      passwordSalt: salt,
-      passwordHash,
-      defaultTargetPercent: 80.0,
-      holidayRegion: HolidayRegion.WESTERN_ODISHA.code,
-      includeLocalHolidays: true,
-      lastHolidaySync: '',
-      createdAt: now,
-    });
-
-    this._seedSampleSubjectsForUser(userId);
-    for (const h of westernOdishaLocalHolidays(userId)) {
-      this.db.holidays.push({ ...h, id: this._allocId(), userId });
-    }
-    this._saveDb();
-  }
-
-  _seedSampleSubjectsForUser(userId) {
-    const now = nowIsoTimestamp();
-    const today = todayIso();
-    const drafts = buildCollegePreset(CollegeSemester.SEM_2.code, PracticalGroup.GR_A.code, 80.0).slice(0, 5);
-    const insertedByCode = new Map();
-
-    for (const d of drafts) {
-      const id = this._allocId();
-      const subj = {
-        id,
-        userId,
-        code: d.code,
-        name: d.name,
-        instructor: d.instructor,
-        targetPercent: d.targetPercent,
-        colorHex: d.colorHex,
-        hasTheory: d.hasTheory,
-        hasPractical: d.hasPractical,
-        scheduleDays: [...d.scheduleDays],
-        isArchived: false,
-        createdAt: now,
-      };
-      this.db.subjects.push(subj);
-      insertedByCode.set(d.code, id);
-    }
-
-    const insertLog = (code, daysAgo, classType, status, note = '') => {
-      const subjectId = insertedByCode.get(code);
-      if (!subjectId) return;
-      const date = addDays(today, -daysAgo);
-      if (dayOfWeekMon1ToSun7(date) === 7) return;
-      this.db.logs.push({
-        id: this._allocId(),
-        subjectId,
-        date,
-        classType,
-        status,
-        note,
-        createdAt: now,
-        updatedAt: now,
-      });
-    };
-
-    [18, 16, 13, 11, 8, 5, 3].forEach((d) => insertLog('PATHO', d, ClassType.THEORY.code, AttendanceStatus.PRESENT.code));
-    insertLog('PATHO', 2, ClassType.THEORY.code, AttendanceStatus.ABSENT.code);
-
-    [19, 15, 12, 9, 4].forEach((d) => insertLog('HAP-II', d, ClassType.THEORY.code, AttendanceStatus.PRESENT.code));
-    insertLog('HAP-II', 6, ClassType.THEORY.code, AttendanceStatus.ABSENT.code);
-    insertLog('HAP-II', 1, ClassType.THEORY.code, AttendanceStatus.EXTRA_CLASS.code, 'Tutorial session');
-    [17, 10, 3].forEach((d) => insertLog('HAP-II', d, ClassType.PRACTICAL.code, AttendanceStatus.PRESENT.code));
-
-    [18, 14, 11, 4].forEach((d) => insertLog('OCHM-I', d, ClassType.THEORY.code, AttendanceStatus.PRESENT.code));
-    insertLog('OCHM-I', 9, ClassType.THEORY.code, AttendanceStatus.ABSENT.code);
-    insertLog('OCHM-I', 6, ClassType.THEORY.code, AttendanceStatus.ABSENT.code);
-    insertLog('OCHM-I', 2, ClassType.THEORY.code, AttendanceStatus.REPLACED.code, 'Replaced by CAP');
-    [16, 9, 2].forEach((d) => insertLog('OCHM-I', d, ClassType.PRACTICAL.code, AttendanceStatus.PRESENT.code));
-
-    [17, 12, 8, 5, 1].forEach((d) => insertLog('BIOCHM', d, ClassType.THEORY.code, AttendanceStatus.PRESENT.code));
-    [13, 6].forEach((d) => insertLog('BIOCHM', d, ClassType.PRACTICAL.code, AttendanceStatus.PRESENT.code));
-
-    [15, 8, 1].forEach((d) => insertLog('CAP', d, ClassType.THEORY.code, AttendanceStatus.PRESENT.code));
-    insertLog('CAP', 11, ClassType.PRACTICAL.code, AttendanceStatus.PRESENT.code);
-    insertLog('CAP', 4, ClassType.PRACTICAL.code, AttendanceStatus.CANCELLED.code);
-  }
-
   _publicUser(raw) {
     if (!raw) return null;
     const { passwordSalt, passwordHash, ...safe } = raw;
     void passwordSalt;
     void passwordHash;
-    return {
-      ...safe,
-      holidayRegion: holidayRegionFromCode(raw.holidayRegion),
-    };
+    return { ...safe, holidayRegion: holidayRegionFromCode(raw.holidayRegion) };
   }
 
   _hydrateUser(rawUser) {
+    this.state.hasRegisteredAccounts = this.db.users.length > 0;
     if (!rawUser) {
       this.state.user = null;
       this.state.subjects = [];
@@ -253,6 +168,10 @@ export class CampusStore {
     const uid = rawUser.id;
     const subjects = this.db.subjects
       .filter((s) => s.userId === uid)
+      .map((s) => ({
+        ...s,
+        practicalDays: Array.isArray(s.practicalDays) ? s.practicalDays : s.hasPractical ? s.scheduleDays : [],
+      }))
       .sort((a, b) => (a.isArchived === b.isArchived ? a.name.localeCompare(b.name) : a.isArchived ? 1 : -1));
     const subjectIds = new Set(subjects.map((s) => s.id));
     const logs = this.db.logs
@@ -333,7 +252,7 @@ export class CampusStore {
 
     const activeIds = new Set(activeSummaries.map((s) => s.subject.id));
     const activeLogs = logs.filter((l) => activeIds.has(l.subjectId));
-    const defaultTarget = user?.defaultTargetPercent ?? 80.0;
+    const defaultTarget = user?.defaultTargetPercent ?? 75.0;
 
     const overallTheoryMetrics = calculateMetrics(activeLogs, defaultTarget, ClassType.THEORY.code);
     const overallPracticalMetrics = calculateMetrics(activeLogs, defaultTarget, ClassType.PRACTICAL.code);
@@ -364,24 +283,12 @@ export class CampusStore {
 
   async login(email, password, rememberMe = true) {
     const cleanEmail = String(email || '').trim().toLowerCase();
-    if (!cleanEmail || !password) {
-      throw new Error('Email and password are required.');
-    }
+    if (!cleanEmail || !password) throw new Error('Email and password are required.');
     const raw = this.db.users.find((u) => u.email === cleanEmail);
     if (!raw) throw new Error('No student account found for that email.');
     const ok = await verifyPassword(password, raw.passwordSalt, raw.passwordHash);
     if (!ok) throw new Error('Incorrect password. Please try again.');
     this._saveSession(raw.id, rememberMe);
-    this._hydrateUser(raw);
-    this.syncHolidays({ silent: true });
-    return this.state.user;
-  }
-
-  async loginDemo() {
-    await this.ensureDemoUserSeeded();
-    const raw = this.db.users.find((u) => u.email === DEMO_EMAIL);
-    if (!raw) throw new Error('Unable to initialize demo account.');
-    this._saveSession(raw.id, true);
     this._hydrateUser(raw);
     this.syncHolidays({ silent: true });
     return this.state.user;
@@ -394,20 +301,15 @@ export class CampusStore {
     college = '',
     semester = '',
     password,
-    defaultTargetPercent = 80.0,
-    holidayRegion = HolidayRegion.WESTERN_ODISHA.code,
-    seedSample = true,
+    defaultTargetPercent = 75.0,
+    holidayRegion = HolidayRegion.IN.code,
     rememberMe = true,
   }) {
     const cleanName = String(name || '').trim();
     const cleanEmail = String(email || '').trim().toLowerCase();
     if (cleanName.length < 2) throw new Error('Please enter your full name.');
-    if (!cleanEmail.includes('@') || !cleanEmail.includes('.')) {
-      throw new Error('Please enter a valid email address.');
-    }
-    if (String(password || '').length < 6) {
-      throw new Error('Password must be at least 6 characters.');
-    }
+    if (!EMAIL_REGEX.test(cleanEmail)) throw new Error('Please enter a valid email address.');
+    if (String(password || '').length < 6) throw new Error('Password must be at least 6 characters.');
     if (this.db.users.some((u) => u.email === cleanEmail)) {
       throw new Error('An account with this email already exists.');
     }
@@ -435,14 +337,10 @@ export class CampusStore {
     };
     this.db.users.push(newUser);
 
-    if (seedSample) {
-      this._seedSampleSubjectsForUser(userId);
+    for (const h of fallbackNationalHolidays(region.code, userId, true)) {
+      this.db.holidays.push({ ...h, id: this._allocId(), userId });
     }
-    if (region.code === HolidayRegion.WESTERN_ODISHA.code) {
-      for (const h of westernOdishaLocalHolidays(userId)) {
-        this.db.holidays.push({ ...h, id: this._allocId(), userId });
-      }
-    }
+
     this._saveDb();
     this._saveSession(userId, rememberMe);
     this._hydrateUser(newUser);
@@ -459,6 +357,8 @@ export class CampusStore {
     if (!this.state.user) return;
     const raw = this.db.users.find((u) => u.id === this.state.user.id);
     if (!raw) return;
+    const prevRegion = raw.holidayRegion;
+    const prevLocal = raw.includeLocalHolidays;
     raw.name = String(name || raw.name).trim();
     raw.rollNumber = String(rollNumber ?? raw.rollNumber).trim();
     raw.college = String(college ?? raw.college).trim();
@@ -469,6 +369,9 @@ export class CampusStore {
     this._saveDb();
     this._hydrateUser(raw);
     this.showToast('Profile settings saved');
+    if (prevRegion !== raw.holidayRegion || prevLocal !== raw.includeLocalHolidays) {
+      this.syncHolidays({ silent: true });
+    }
   }
 
   async changePassword(currentPassword, newPassword) {
@@ -493,16 +396,23 @@ export class CampusStore {
     code,
     name,
     instructor = '',
-    targetPercent = 80,
+    targetPercent = 75,
     colorHex = '#4F46E5',
     hasTheory = true,
     hasPractical = false,
     scheduleDays = [1, 3, 5],
+    practicalDays = [],
   }) {
     if (!this.state.user) return;
     const uid = this.state.user.id;
-    const cleanDays = Array.from(new Set(scheduleDays.filter((d) => d >= 1 && d <= 7))).sort((a, b) => a - b);
-    const safeDays = cleanDays.length ? cleanDays : [1, 3, 5];
+    const safeTheory = Boolean(hasTheory) || !hasPractical;
+    const cleanTh = safeTheory
+      ? Array.from(new Set(scheduleDays.filter((d) => d >= 1 && d <= 7))).sort((a, b) => a - b)
+      : [];
+    const prSource = practicalDays.length ? practicalDays : scheduleDays;
+    const cleanPr = hasPractical
+      ? Array.from(new Set(prSource.filter((d) => d >= 1 && d <= 7))).sort((a, b) => a - b)
+      : [];
 
     if (subjectId == null) {
       this.db.subjects.push({
@@ -513,9 +423,10 @@ export class CampusStore {
         instructor: String(instructor).trim(),
         targetPercent: normalizeTargetPercent(targetPercent),
         colorHex,
-        hasTheory: Boolean(hasTheory),
+        hasTheory: safeTheory,
         hasPractical: Boolean(hasPractical),
-        scheduleDays: safeDays,
+        scheduleDays: cleanTh,
+        practicalDays: cleanPr,
         isArchived: false,
         createdAt: nowIsoTimestamp(),
       });
@@ -528,9 +439,10 @@ export class CampusStore {
         s.instructor = String(instructor).trim();
         s.targetPercent = normalizeTargetPercent(targetPercent);
         s.colorHex = colorHex;
-        s.hasTheory = Boolean(hasTheory);
+        s.hasTheory = safeTheory;
         s.hasPractical = Boolean(hasPractical);
-        s.scheduleDays = safeDays;
+        s.scheduleDays = cleanTh;
+        s.practicalDays = cleanPr;
         this.showToast('Subject updated');
       }
     }
@@ -595,16 +507,19 @@ export class CampusStore {
 
   quickMarkToday(subject, classType, status) {
     const today = todayIso();
+    const existing = this.db.logs.find(
+      (l) => l.subjectId === subject.id && l.date === today && l.classType === classType
+    );
     this.upsertAttendanceLog({
-      logId: null,
+      logId: existing ? existing.id : null,
       subjectId: subject.id,
       date: today,
       classType,
       status,
-      note: '',
+      note: existing ? existing.note : '',
     });
     const stLabel = statusesForClassType(ClassType.THEORY.code).find((s) => s.code === status)?.label || status;
-    this.showToast(`${subject.code} marked ${stLabel}`);
+    this.showToast(`${subject.code} ${existing ? 'updated to' : 'marked'} ${stLabel}`);
   }
 
   deleteAttendanceLog(logId) {
@@ -629,18 +544,11 @@ export class CampusStore {
         uid,
         rawUser.includeLocalHolidays
       );
-      // Replace non-custom synced holidays, preserve custom ones
       this.db.holidays = this.db.holidays.filter((h) => !(h.userId === uid && !h.isCustom));
       for (const h of syncedList) {
-        this.db.holidays.push({
-          ...h,
-          id: this._allocId(),
-          userId: uid,
-          isCustom: false,
-        });
+        this.db.holidays.push({ ...h, id: this._allocId(), userId: uid, isCustom: false });
       }
-      const syncedAt = `${todayIso()} ${new Date().toTimeString().slice(0, 5)}`;
-      rawUser.lastHolidaySync = syncedAt;
+      rawUser.lastHolidaySync = `${todayIso()} ${new Date().toTimeString().slice(0, 5)}`;
       this._saveDb();
       this.state.isSyncingHolidays = false;
       this._hydrateUser(rawUser);
@@ -649,7 +557,7 @@ export class CampusStore {
         this.showToast(
           sourceMode === 'online'
             ? `Synced ${syncedList.length} holidays from internet`
-            : `Loaded ${syncedList.length} regional & local holidays`
+            : `Loaded ${syncedList.length} regional holidays`
         );
       }
     } catch {
@@ -700,43 +608,55 @@ export class CampusStore {
     }
 
     const now = nowIsoTimestamp();
+    const existingByCode = new Map(
+      this.db.subjects.filter((s) => s.userId === uid).map((s) => [s.code.toUpperCase(), s])
+    );
     let count = 0;
     for (const d of selected) {
-      const days = Array.from(new Set((d.scheduleDays || []).filter((x) => x >= 1 && x <= 7))).sort((a, b) => a - b);
-      this.db.subjects.push({
-        id: this._allocId(),
-        userId: uid,
-        code: String(d.code || 'SUB').trim().toUpperCase(),
-        name: String(d.name).trim(),
-        instructor: String(d.instructor || '').trim(),
-        targetPercent: normalizeTargetPercent(d.targetPercent ?? this.state.user.defaultTargetPercent),
-        colorHex: d.colorHex || '#4F46E5',
-        hasTheory: Boolean(d.hasTheory) || !d.hasPractical,
-        hasPractical: Boolean(d.hasPractical),
-        scheduleDays: days.length ? days : [1, 3, 5],
-        isArchived: false,
-        createdAt: now,
-      });
+      const cleanCode = String(d.code || `SUB${count + 1}`).trim().toUpperCase();
+      const safeTheory = Boolean(d.hasTheory) || !d.hasPractical;
+      const thDays = safeTheory
+        ? Array.from(new Set((d.scheduleDays || []).filter((x) => x >= 1 && x <= 6))).sort((a, b) => a - b)
+        : [];
+      const prSrc = d.practicalDays?.length ? d.practicalDays : d.scheduleDays || [];
+      const prDays = d.hasPractical
+        ? Array.from(new Set(prSrc.filter((x) => x >= 1 && x <= 6))).sort((a, b) => a - b)
+        : [];
+
+      const existing = existingByCode.get(cleanCode);
+      if (existing) {
+        existing.name = String(d.name).trim();
+        existing.instructor = String(d.instructor || '').trim();
+        existing.targetPercent = normalizeTargetPercent(d.targetPercent ?? this.state.user.defaultTargetPercent);
+        existing.hasTheory = safeTheory;
+        existing.hasPractical = Boolean(d.hasPractical);
+        existing.scheduleDays = thDays;
+        existing.practicalDays = prDays;
+      } else {
+        const created = {
+          id: this._allocId(),
+          userId: uid,
+          code: cleanCode,
+          name: String(d.name).trim(),
+          instructor: String(d.instructor || '').trim(),
+          targetPercent: normalizeTargetPercent(d.targetPercent ?? this.state.user.defaultTargetPercent),
+          colorHex: d.colorHex || '#4F46E5',
+          hasTheory: safeTheory,
+          hasPractical: Boolean(d.hasPractical),
+          scheduleDays: thDays,
+          practicalDays: prDays,
+          isArchived: false,
+          createdAt: now,
+        };
+        this.db.subjects.push(created);
+        existingByCode.set(cleanCode, created);
+      }
       count++;
     }
 
     this._saveDb();
     this._refreshCurrentUser();
-    this.showToast(`Imported ${count} subjects from timetable`);
-  }
-
-  loadSampleSemester(clearExisting = false) {
-    if (!this.state.user) return;
-    const uid = this.state.user.id;
-    if (clearExisting) {
-      const removedIds = new Set(this.db.subjects.filter((s) => s.userId === uid).map((s) => s.id));
-      this.db.subjects = this.db.subjects.filter((s) => s.userId !== uid);
-      this.db.logs = this.db.logs.filter((l) => !removedIds.has(l.subjectId));
-    }
-    this._seedSampleSubjectsForUser(uid);
-    this._saveDb();
-    this._refreshCurrentUser();
-    this.showToast('Loaded sample semester schedule');
+    this.showToast(`Imported ${count} ${count === 1 ? 'subject' : 'subjects'}`);
   }
 
   clearWorkspace() {

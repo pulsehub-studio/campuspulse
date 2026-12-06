@@ -57,14 +57,14 @@ export function holidayKindFromCode(code) {
 }
 
 export const HolidayRegion = Object.freeze({
-  WESTERN_ODISHA: {
-    code: 'WESTERN_ODISHA',
-    label: 'Western Odisha (Local + National)',
-    calendarId: 'en.indian%23holiday%40group.v.calendar.google.com',
-  },
   IN: {
     code: 'IN',
     label: 'India (National)',
+    calendarId: 'en.indian%23holiday%40group.v.calendar.google.com',
+  },
+  WESTERN_ODISHA: {
+    code: 'WESTERN_ODISHA',
+    label: 'Odisha / Regional + National',
     calendarId: 'en.indian%23holiday%40group.v.calendar.google.com',
   },
   US: {
@@ -91,7 +91,7 @@ export const HolidayRegion = Object.freeze({
 
 export function holidayRegionFromCode(code) {
   const clean = String(code || '').toUpperCase();
-  return Object.values(HolidayRegion).find((r) => r.code === clean) || HolidayRegion.WESTERN_ODISHA;
+  return Object.values(HolidayRegion).find((r) => r.code === clean) || HolidayRegion.IN;
 }
 
 export const SubjectColorPalette = [

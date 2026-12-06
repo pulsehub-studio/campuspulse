@@ -30,9 +30,12 @@ export function renderDashboardView(
   const scheduledToday =
     todayDow === 7
       ? []
-      : active.filter((s) => s.subject.scheduleDays.includes(todayDow)).length
-      ? active.filter((s) => s.subject.scheduleDays.includes(todayDow))
-      : active.slice(0, 3);
+      : active.filter((s) => {
+          const sub = s.subject;
+          const thMatch = sub.hasTheory && sub.scheduleDays.includes(todayDow);
+          const prMatch = sub.hasPractical && (sub.practicalDays || sub.scheduleDays).includes(todayDow);
+          return thMatch || prMatch;
+        });
 
   const todayLogs = state.logsByDate.get(today) || [];
   const todayLogFor = (subjectId, classType) =>
@@ -150,9 +153,18 @@ export function renderDashboardView(
             <div class="h3">Sunday Off</div>
             <div class="muted">Sundays are automatically marked as weekly holidays. Tap "All (${active.length})" or Log above to review attendance.</div>
           </div>`
+        : !scheduledToday.length
+        ? `<div class="card row-between">
+            <div class="col" style="gap:2px">
+              <div class="h3">No classes scheduled today</div>
+              <div class="micro">Tap Log above for an extra class, or tap All (${active.length}) to browse subjects.</div>
+            </div>
+          </div>`
         : scheduledToday
             .map((summary) => {
               const s = summary.subject;
+              const thToday = s.hasTheory && s.scheduleDays.includes(todayDow);
+              const prToday = s.hasPractical && (s.practicalDays || s.scheduleDays).includes(todayDow);
               return `
                 <div class="card col" style="gap:10px">
                   <div class="row-between clickable" data-open-subject="${s.id}">
@@ -167,7 +179,7 @@ export function renderDashboardView(
                   </div>
 
                   ${
-                    s.hasTheory
+                    thToday
                       ? `<div class="col" style="gap:5px">
                           <div class="row-between">
                             <span class="micro" style="font-weight:600">Theory · ${formatPercentText(summary.theoryMetrics.percentage)}</span>
@@ -183,7 +195,7 @@ export function renderDashboardView(
                   }
 
                   ${
-                    s.hasPractical
+                    prToday
                       ? `<div class="col" style="gap:5px">
                           <div class="row-between">
                             <span class="micro" style="font-weight:600">Practical · ${formatPercentText(summary.practicalMetrics.percentage)}</span>

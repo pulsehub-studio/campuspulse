@@ -87,7 +87,7 @@ async function boot() {
     const st = store.getViewState();
     openSubjectModal(modalRoot, {
       initial,
-      defaultTarget: st.user?.defaultTargetPercent ?? 80,
+      defaultTarget: st.user?.defaultTargetPercent ?? 75,
       onSave: (payload) => store.upsertSubject(payload),
     });
   };
@@ -121,7 +121,7 @@ async function boot() {
     if (!state.user) {
       navState.activeSubjectId = null;
       navState.showingImport = false;
-      renderLoginView(appRoot, { store });
+      renderLoginView(appRoot, { store, state });
       return;
     }
 
@@ -164,7 +164,7 @@ async function boot() {
     });
 
     if (navState.showingImport) {
-      renderTimetableImportView(mount, state.user.defaultTargetPercent, navState.importState, {
+      renderTimetableImportView(mount, modalRoot, state.user.defaultTargetPercent, navState.importState, {
         onBack: () => {
           navState.showingImport = false;
           renderApp(store.getViewState());
@@ -295,7 +295,6 @@ async function boot() {
           downloadFile(fileName, csv);
           store.showToast('CSV exported');
         },
-        onLoadSample: (clear) => store.loadSampleSemester(clear),
         onClearWorkspace: () => store.clearWorkspace(),
         onChangeTheme: (mode) => {
           themeMode = mode;

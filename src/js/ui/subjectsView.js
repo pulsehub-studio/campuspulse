@@ -14,9 +14,17 @@ export function renderSubjectsView(
   { onOpenSubject, onOpenAddSubject, onOpenImport }
 ) {
   const query = (viewState.subjectQuery || '').trim().toLowerCase();
-  const showArchived = Boolean(viewState.showArchivedSubjects);
+  const filterMode = viewState.filterMode || 'active'; // 'active' | 'at_risk' | 'archived'
+  const atRiskSummaries = state.activeSummaries.filter((s) => s.hasAnyAlert);
 
-  const list = (showArchived ? state.archivedSummaries : state.activeSummaries).filter((s) => {
+  const sourceList =
+    filterMode === 'archived'
+      ? state.archivedSummaries
+      : filterMode === 'at_risk'
+      ? atRiskSummaries
+      : state.activeSummaries;
+
+  const list = sourceList.filter((s) => {
     if (!query) return true;
     return (
       s.subject.code.toLowerCase().includes(query) ||
@@ -41,20 +49,23 @@ export function renderSubjectsView(
     </div>
 
     <div class="segmented" id="subjFilterSeg">
-      <button type="button" data-arch="0" class="${!showArchived ? 'active' : ''}">Active (${state.activeSummaries.length})</button>
-      <button type="button" data-arch="1" class="${showArchived ? 'active' : ''}">Archived (${state.archivedSummaries.length})</button>
+      <button type="button" data-mode="active" class="${filterMode === 'active' ? 'active' : ''}">Active (${state.activeSummaries.length})</button>
+      <button type="button" data-mode="at_risk" class="${filterMode === 'at_risk' ? 'active' : ''}">Below (${atRiskSummaries.length})</button>
+      <button type="button" data-mode="archived" class="${filterMode === 'archived' ? 'active' : ''}">Archived (${state.archivedSummaries.length})</button>
     </div>
 
     ${
       !list.length
         ? `<div class="card col" style="align-items:center;text-align:center;padding:24px;gap:8px">
-            <div class="h3">${showArchived ? 'No archived subjects' : 'No matching subjects'}</div>
-            <div class="muted">${showArchived ? 'Archived subjects will appear here.' : 'Add a subject or import your timetable.'}</div>
+            <div class="h3">${filterMode === 'archived' ? 'No archived subjects' : filterMode === 'at_risk' ? 'All subjects on track!' : 'No matching subjects'}</div>
+            <div class="muted">${filterMode === 'archived' ? 'Archived subjects will appear here.' : filterMode === 'at_risk' ? 'None of your active subjects are below target.' : 'Add a subject or import your timetable.'}</div>
           </div>`
         : list
             .map((summary) => {
               const s = summary.subject;
-              const daysText = s.scheduleDays.map((d) => shortWeekdayLabel(d)).join(', ');
+              const thDays = s.hasTheory ? s.scheduleDays.map((d) => shortWeekdayLabel(d)).join(', ') : '';
+              const prDays = s.hasPractical ? (s.practicalDays || s.scheduleDays).map((d) => shortWeekdayLabel(d)).join(', ') : '';
+              const scheduleSummary = [thDays ? `TH: ${thDays}` : '', prDays ? `PR: ${prDays}` : ''].filter(Boolean).join(' · ');
               return `
                 <div class="card clickable col" data-subject-id="${s.id}" style="gap:10px">
                   <div class="row-between">
@@ -62,7 +73,7 @@ export function renderSubjectsView(
                       <span style="width:11px;height:11px;border-radius:999px;background:${s.colorHex};flex-shrink:0"></span>
                       <div class="col flex-1" style="gap:1px">
                         <div class="h3">${escapeHtml(s.code)} · ${escapeHtml(s.name)}</div>
-                        <div class="micro">${escapeHtml([s.instructor, daysText].filter(Boolean).join(' • '))}</div>
+                        <div class="micro">${escapeHtml([s.instructor, scheduleSummary].filter(Boolean).join(' • '))}</div>
                       </div>
                     </div>
                     ${renderBandBadge(summary.combinedMetrics.statusBand)}
@@ -122,7 +133,7 @@ export function renderSubjectsView(
 
   container.querySelectorAll('#subjFilterSeg button').forEach((btn) => {
     btn.onclick = () => {
-      viewState.showArchivedSubjects = btn.dataset.arch === '1';
+      viewState.filterMode = btn.dataset.mode;
       renderSubjectsView(container, state, viewState, { onOpenSubject, onOpenAddSubject, onOpenImport });
     };
   });

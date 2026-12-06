@@ -14,7 +14,6 @@ export function renderProfileView(
     onSyncHolidays,
     onSaveCsv,
     onShareCsv,
-    onLoadSample,
     onClearWorkspace,
     onChangeTheme,
     onLogout,
@@ -49,9 +48,9 @@ export function renderProfileView(
     </div>
 
     <div class="card col" style="gap:8px">
-      <div class="h3">College Timetable</div>
-      <div class="muted">Upload a college timetable PDF/image or load your semester & group schedule.</div>
-      <button type="button" class="btn btn-primary btn-block" id="pImportBtn">${icon('upload', 16)} Import Timetable (PDF / Image)</button>
+      <div class="h3">Timetable Import</div>
+      <div class="muted">Upload a timetable PDF/image, paste schedule text, or add your subjects manually.</div>
+      <button type="button" class="btn btn-primary btn-block" id="pImportBtn">${icon('upload', 16)} Import Timetable (PDF / Image / Text)</button>
     </div>
 
     <div class="card col" style="gap:10px">
@@ -123,17 +122,17 @@ export function renderProfileView(
 
     <div class="card card-primary-soft col" style="gap:8px">
       <div class="h3">About & Developer</div>
-      <div class="micro">CampusPulse v2.0.0 · Web App & PWA</div>
+      <div class="micro">CampusPulse v2.1.0 · Universal Student Edition</div>
       <div class="divider"></div>
-      <div style="font-weight:600;font-size:14px">Developer: Premjit Choudhury (PC)</div>
-      <a href="mailto:pcworks.in@gmail.com" class="btn btn-outline btn-sm btn-block" style="text-decoration:none">
-        ${icon('mail', 15)} pcworks.in@gmail.com
+      <div style="font-weight:700;font-size:15px">Premjit Choudhury</div>
+      <div class="muted" style="line-height:1.45">Independent software developer building minimal, reliable mobile & web apps that make everyday college life and attendance tracking effortless.</div>
+      <a href="mailto:pconline.in@gmail.com" class="btn btn-outline btn-sm btn-block" style="text-decoration:none">
+        ${icon('mail', 15)} pconline.in@gmail.com
       </a>
     </div>
 
     <div class="card col" style="gap:10px">
-      <button type="button" class="btn btn-outline btn-block" id="pSampleBtn">${icon('refresh', 15)} Load Sample Subjects</button>
-      <button type="button" class="btn btn-danger-outline btn-block" id="pClearBtn">${icon('trash', 15)} Clear All Data</button>
+      <button type="button" class="btn btn-danger-outline btn-block" id="pClearBtn">${icon('trash', 15)} Clear All Subjects & Logs</button>
       <button type="button" class="btn btn-danger btn-block" id="pLogoutBtn">${icon('logout', 15)} Sign Out</button>
     </div>
   `;
@@ -232,32 +231,6 @@ export function renderProfileView(
             sheet.querySelector('#cpErr').textContent = e.message || 'Failed to update password';
           }
         };
-      }
-    );
-  };
-
-  container.querySelector('#pSampleBtn').onclick = () => {
-    openModal(
-      modalRoot,
-      `
-      <h2 class="h2">Load Sample Subjects?</h2>
-      <p class="muted" style="margin:0">Append the 5 sample subjects and logs, or replace your current subjects cleanly.</p>
-      <div class="col" style="gap:8px">
-        <button type="button" class="btn btn-primary btn-block" id="sReplace">Replace Current & Load Sample</button>
-        <button type="button" class="btn btn-outline btn-block" id="sAppend">Add Alongside Current</button>
-        <button type="button" class="btn btn-ghost btn-block" id="sCancel">Cancel</button>
-      </div>
-    `,
-      (sheet, close) => {
-        sheet.querySelector('#sReplace').onclick = () => {
-          onLoadSample(true);
-          close();
-        };
-        sheet.querySelector('#sAppend').onclick = () => {
-          onLoadSample(false);
-          close();
-        };
-        sheet.querySelector('#sCancel').onclick = close;
       }
     );
   };
