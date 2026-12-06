@@ -17,6 +17,7 @@ export function renderDashboardView(
     onOpenLogModal,
     onOpenAddSubject,
     onOpenImport,
+    onOpenWeeklyTimetable,
     onOpenSubject,
     onGoToSubjects,
     onGoToCalendar,
@@ -62,8 +63,8 @@ export function renderDashboardView(
         <span class="muted">${escapeHtml(metaLine)}</span>
       </div>
       <div class="row" style="gap:8px">
-        <button type="button" class="btn btn-outline btn-sm" id="dashImportBtn">${icon('timetable', 15)} Import</button>
-        <button type="button" class="btn btn-primary btn-sm" id="dashLogBtn">${icon('plus', 15)} Log</button>
+        <button type="button" class="btn btn-outline btn-sm" id="dashScheduleBtn">${icon('timetable', 15)} Schedule</button>
+        <button type="button" class="btn btn-primary btn-sm" id="dashLogBtn">${icon('plus', 15)} Log / Swap</button>
       </div>
     </div>
 
@@ -79,6 +80,18 @@ export function renderDashboardView(
         : ''
     }
 
+    ${
+      !active.length
+        ? `<div class="card col" style="align-items:center;text-align:center;padding:26px;gap:12px">
+            <span style="color:var(--primary)">${icon('timetable', 34)}</span>
+            <div class="h2">Set up your timetable</div>
+            <p class="muted" style="margin:0">Scan your timetable photo/PDF with AI, paste your schedule, or add subjects manually.</p>
+            <div class="row" style="gap:8px">
+              <button type="button" class="btn btn-primary btn-sm" id="emptyImportBtn">Scan / Import</button>
+              <button type="button" class="btn btn-outline btn-sm" id="emptyAddSubjBtn">Add Subject</button>
+            </div>
+          </div>`
+        : `
     <div class="hero-card col" style="gap:14px">
       <div class="row-between">
         <div class="col" style="gap:2px">
@@ -139,16 +152,7 @@ export function renderDashboardView(
     </div>
 
     ${
-      !active.length
-        ? `<div class="card col" style="align-items:center;text-align:center;padding:24px;gap:10px">
-            <div class="h3">No subjects yet</div>
-            <p class="muted" style="margin:0">Import your college timetable (PDF/Photo/Preset) or add a subject manually.</p>
-            <div class="row" style="gap:8px">
-              <button type="button" class="btn btn-primary btn-sm" id="emptyImportBtn">Import Timetable</button>
-              <button type="button" class="btn btn-outline btn-sm" id="emptyAddSubjBtn">Add Subject</button>
-            </div>
-          </div>`
-        : todayDow === 7
+      todayDow === 7
         ? `<div class="card col" style="gap:6px">
             <div class="h3">Sunday Off</div>
             <div class="muted">Sundays are automatically marked as weekly holidays. Tap "All (${active.length})" or Log above to review attendance.</div>
@@ -157,7 +161,7 @@ export function renderDashboardView(
         ? `<div class="card row-between">
             <div class="col" style="gap:2px">
               <div class="h3">No classes scheduled today</div>
-              <div class="micro">Tap Log above for an extra class, or tap All (${active.length}) to browse subjects.</div>
+              <div class="micro">Tap Log / Swap above for an extra class, or tap Schedule to inspect Mon–Sat.</div>
             </div>
           </div>`
         : scheduledToday
@@ -213,12 +217,13 @@ export function renderDashboardView(
               `;
             })
             .join('')
+    }`
     }
   `;
 
-  container.querySelector('#dashImportBtn').onclick = onOpenImport;
+  container.querySelector('#dashScheduleBtn').onclick = onOpenWeeklyTimetable;
   container.querySelector('#dashLogBtn').onclick = () => onOpenLogModal(null, null);
-  container.querySelector('#dashSeeAll').onclick = onGoToSubjects;
+  container.querySelector('#dashSeeAll')?.addEventListener('click', onGoToSubjects);
   container.querySelector('#dashHolidayCard')?.addEventListener('click', onGoToCalendar);
   container.querySelector('#emptyImportBtn')?.addEventListener('click', onOpenImport);
   container.querySelector('#emptyAddSubjBtn')?.addEventListener('click', onOpenAddSubject);

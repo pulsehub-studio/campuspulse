@@ -43,6 +43,7 @@ const moduleOrder = [
   'js/ui/subjectDetailView.js',
   'js/ui/calendarView.js',
   'js/ui/timetableImportView.js',
+  'js/ui/weeklyTimetableView.js',
   'js/ui/profileView.js',
   'js/main.js',
 ];

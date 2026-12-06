@@ -24,6 +24,12 @@ export const ALL_STATUSES = [
   AttendanceStatus.EXTRA_CLASS,
 ];
 
+export const QUICK_DAILY_STATUSES = [
+  AttendanceStatus.PRESENT,
+  AttendanceStatus.ABSENT,
+  AttendanceStatus.CANCELLED,
+];
+
 export function statusesForClassType(classType) {
   const code = typeof classType === 'string' ? classType : classType?.code;
   if (code === ClassType.PRACTICAL.code) {

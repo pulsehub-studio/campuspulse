@@ -181,4 +181,26 @@ test('CampusStore: zero preloaded accounts/subjects, quickMark updates in place,
   });
   const latest = store.getViewState().logs.find((l) => l.note === 'Sanitize test');
   assert.equal(latest.status, 'present');
+
+  // Class Swap updates both scheduled subject (replaced) and replacing subject (+1 extra_class)
+  store.upsertSubject({
+    code: 'MA102',
+    name: 'Linear Algebra',
+    hasTheory: true,
+    hasPractical: false,
+    scheduleDays: [2, 4],
+    baselineTheoryAttended: 4,
+    baselineTheoryConducted: 5,
+  });
+  const ma = store.getViewState().subjects.find((s) => s.code === 'MA102');
+  store.recordClassSwap({
+    scheduledSubjectId: subj.id,
+    replacingSubjectId: ma.id,
+    date: '2026-12-04',
+    note: 'Faculty swap',
+  });
+  const maSummary = store.getViewState().summaries.find((s) => s.subject.id === ma.id);
+  // Baseline 4/5 + 1 extra attended = 5/6 = 83.33%
+  assert.equal(maSummary.theoryMetrics.attendedCount, 5);
+  assert.equal(maSummary.theoryMetrics.conductedCount, 6);
 });

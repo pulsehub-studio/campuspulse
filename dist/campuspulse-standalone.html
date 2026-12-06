@@ -785,6 +785,11 @@ const ALL_STATUSES = [
   AttendanceStatus.REPLACED,
   AttendanceStatus.EXTRA_CLASS,
 ];
+const QUICK_DAILY_STATUSES = [
+  AttendanceStatus.PRESENT,
+  AttendanceStatus.ABSENT,
+  AttendanceStatus.CANCELLED,
+];
 function statusesForClassType(classType) {
   const code = typeof classType === 'string' ? classType : classType?.code;
   if (code === ClassType.PRACTICAL.code) {
@@ -1050,7 +1055,13 @@ function normalizeTargetPercent(targetPercent) {
   const clamped = Math.max(1.0, Math.min(100.0, n));
   return Math.round(clamped * 100) / 100;
 }
-function calculateMetrics(logs, targetPercent = 80.0, filterType = null) {
+function calculateMetrics(
+  logs,
+  targetPercent = 75.0,
+  filterType = null,
+  baselineAttended = 0,
+  baselineConducted = 0
+) {
   const target = normalizeTargetPercent(targetPercent);
   const filterCode = typeof filterType === 'string' ? filterType : filterType?.code || null;
   const filtered = filterCode ? logs.filter((l) => l.classType === filterCode) : logs;
@@ -1083,8 +1094,10 @@ function calculateMetrics(logs, targetPercent = 80.0, filterType = null) {
     }
   }
 
-  const attended = presentCount + extraClassCount;
-  const conducted = presentCount + extraClassCount + absentCount;
+  const safeBaseCond = Math.max(0, Number(baselineConducted) || 0);
+  const safeBaseAtt = Math.max(0, Math.min(safeBaseCond, Number(baselineAttended) || 0));
+  const attended = safeBaseAtt + presentCount + extraClassCount;
+  const conducted = safeBaseCond + presentCount + extraClassCount + absentCount;
 
   const isPractical = filterCode === ClassType.PRACTICAL.code;
   const singularUnit = isPractical ? 'practical' : 'class';
@@ -1093,8 +1106,8 @@ function calculateMetrics(logs, targetPercent = 80.0, filterType = null) {
   const projection = projectTargetMetrics(attended, conducted, target, singularUnit, pluralUnit);
   return {
     ...projection,
-    presentCount,
-    absentCount,
+    presentCount: presentCount + safeBaseAtt,
+    absentCount: absentCount + (safeBaseCond - safeBaseAtt),
     cancelledCount,
     replacedCount,
     extraClassCount,
@@ -1495,6 +1508,12 @@ async function fetchHolidays(regionInput, userId, includeLocal) {
 
 // --- js/domain/timetableImporter.js ---
 
+const TIME_RANGE_REGEX = /\b(\d{1,2}[:.]\d{2}\s*(?:to|-|–)\s*\d{1,2}[:.]\d{2}(?:\s*[AP]M)?)\b/i;
+const IGNORE_NAMES = new Set([
+  'BREAK', 'LUNCH', 'RECESS', 'LIBRARY', 'SELF STUDY', 'LIBRARY / SELF STUDY',
+  'SEM', 'DAY', 'DATE', 'REF NO', 'TIMETABLE', 'TIME TABLE', 'INTERVAL',
+]);
+
 function bytesToLatin1(bytes) {
   let out = '';
   const chunkSize = 0x8000;
@@ -1536,16 +1555,12 @@ function extractPdfTextOperators(streamText, outChunks) {
           }
           idx++;
         }
-        if (cur.trim().length > 0) {
-          lineParts.push(cur);
-        }
+        if (cur.trim().length > 0) lineParts.push(cur);
       } else {
         idx++;
       }
     }
-    if (lineParts.length > 0) {
-      outChunks.push(lineParts.join(' '));
-    }
+    if (lineParts.length > 0) outChunks.push(lineParts.join(' '));
   }
 }
 
@@ -1563,11 +1578,6 @@ async function tryInflateBytes(slice) {
   }
   return null;
 }
-
-/**
- * Offline PDF text extractor using native DecompressionStream('deflate')
- * + PDF BT..ET text operator parsing.
- */
 async function extractTextFromPdfBytes(pdfBytes) {
   const bytes = pdfBytes instanceof Uint8Array ? pdfBytes : new Uint8Array(pdfBytes);
   const raw = bytesToLatin1(bytes);
@@ -1591,9 +1601,7 @@ async function extractTextFromPdfBytes(pdfBytes) {
 
     if (dictSlice.includes('FlateDecode') && endStreamIdx > dataStart) {
       const candidates = [endStreamIdx];
-      if (bytes[endStreamIdx - 1] === 10 || bytes[endStreamIdx - 1] === 13) {
-        candidates.unshift(endStreamIdx - 1);
-      }
+      if (bytes[endStreamIdx - 1] === 10 || bytes[endStreamIdx - 1] === 13) candidates.unshift(endStreamIdx - 1);
       if (endStreamIdx - 2 >= dataStart && bytes[endStreamIdx - 2] === 13 && bytes[endStreamIdx - 1] === 10) {
         candidates.unshift(endStreamIdx - 2);
       }
@@ -1604,9 +1612,7 @@ async function extractTextFromPdfBytes(pdfBytes) {
           if (inflated) break;
         }
       }
-      if (inflated) {
-        extractPdfTextOperators(bytesToLatin1(inflated), outChunks);
-      }
+      if (inflated) extractPdfTextOperators(bytesToLatin1(inflated), outChunks);
     }
     searchFrom = endStreamIdx + 9;
   }
@@ -1619,6 +1625,95 @@ function deriveCode(name) {
   if (explicit) return explicit[0].replace(/\s+/g, '');
   return name.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 8) || 'SUB';
 }
+
+function splitCodeAndName(raw) {
+  const m = raw.trim().match(/^([A-Z]{2,6}[- ]?\d{2,4}[A-Z]?)\s*[-:]\s*(.+)$/i);
+  if (m) return [m[1].toUpperCase().replace(/\s+/g, ''), m[2].trim()];
+  return [deriveCode(raw), raw.trim()];
+}
+async function extractWithGeminiVision(apiKey, mimeType, base64Data, targetPercent = 75.0) {
+  const cleanKey = String(apiKey || '').trim();
+  if (!cleanKey) throw new Error('Enter your free Gemini API key first.');
+
+  const prompt = `Analyze this college timetable image/PDF and extract every taught academic subject (ignore Lunch/Break/Library/Recess).
+Return ONLY valid JSON:
+{
+  "subjects": [
+    {
+      "code": "CS201",
+      "name": "Full Subject Name",
+      "instructor": "Faculty initials or name, or empty string",
+      "hasTheory": true,
+      "hasPractical": false,
+      "slots": [{ "dayOfWeek": 1, "timeRange": "10:00 - 11:00", "classType": "theory" }]
+    }
+  ]
+}
+Rules: dayOfWeek 1=Mon..6=Sat, classType is "theory" or "practical". Merge repeated occurrences into one subject with all weekly slots.`;
+
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(cleanKey)}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [
+          {
+            parts: [
+              { text: prompt },
+              { inline_data: { mime_type: mimeType, data: base64Data } },
+            ],
+          },
+        ],
+        generationConfig: { temperature: 0.1, response_mime_type: 'application/json' },
+      }),
+    }
+  );
+  const json = await res.json();
+  if (!res.ok) throw new Error(json?.error?.message || `AI API error HTTP ${res.status}`);
+
+  const rawText = (json?.candidates?.[0]?.content?.parts?.[0]?.text || '')
+    .trim()
+    .replace(/^```json\s*/i, '')
+    .replace(/^```\s*/i, '')
+    .replace(/```\s*$/i, '')
+    .trim();
+  const parsed = JSON.parse(rawText);
+  const arr = Array.isArray(parsed?.subjects) ? parsed.subjects : [];
+  const drafts = [];
+
+  for (let i = 0; i < arr.length; i++) {
+    const item = arr[i];
+    const name = String(item?.name || '').trim();
+    if (!name || IGNORE_NAMES.has(name.toUpperCase())) continue;
+    const code = String(item?.code || '').trim().toUpperCase() || deriveCode(name);
+    const slots = (Array.isArray(item?.slots) ? item.slots : []).map((sl) => ({
+      dayOfWeek: Math.max(1, Math.min(6, Number(sl.dayOfWeek) || 1)),
+      timeRange: String(sl.timeRange || '').trim(),
+      classType: String(sl.classType || '').toLowerCase() === 'practical' ? ClassType.PRACTICAL.code : ClassType.THEORY.code,
+    }));
+    const thDays = [...new Set(slots.filter((s) => s.classType === ClassType.THEORY.code).map((s) => s.dayOfWeek))].sort((a, b) => a - b);
+    const prDays = [...new Set(slots.filter((s) => s.classType === ClassType.PRACTICAL.code).map((s) => s.dayOfWeek))].sort((a, b) => a - b);
+    const hasPr = Boolean(item?.hasPractical) || prDays.length > 0;
+    const hasTh = Boolean(item?.hasTheory) || thDays.length > 0 || !hasPr;
+
+    drafts.push({
+      localId: i + 1,
+      code,
+      name,
+      instructor: String(item?.instructor || '').trim(),
+      hasTheory: hasTh,
+      hasPractical: hasPr,
+      scheduleDays: thDays.length ? thDays : hasTh ? [1, 3, 5] : [],
+      practicalDays: prDays,
+      timetableSlots: slots,
+      targetPercent,
+      colorHex: SubjectColorPalette[i % SubjectColorPalette.length],
+      selected: true,
+    });
+  }
+  return drafts;
+}
 function parseTimetableText(text, targetPercent = 75.0) {
   if (!text || !text.trim()) return [];
 
@@ -1630,12 +1725,8 @@ function parseTimetableText(text, targetPercent = 75.0) {
     ['FRIDAY', 5], ['FRI', 5],
     ['SATURDAY', 6], ['SAT', 6],
   ];
-  const subjectFacultyRegex = /([A-Za-z][A-Za-z0-9.&/\-\s]{1,32}?)\s*\(([A-Za-z][A-Za-z.\s/]{1,18})\)/g;
+  const subjectFacultyRegex = /([A-Za-z][A-Za-z0-9.&/\-\s]{1,36}?)\s*\(([A-Za-z][A-Za-z.\s/]{1,20})\)/g;
   const codeDashNameRegex = /\b([A-Z]{2,6}[- ]?\d{2,4}[A-Z]?)\s*[-:]\s*([A-Za-z][A-Za-z0-9\s&/.-]{2,36})/g;
-  const ignoreNames = new Set([
-    'BREAK', 'LUNCH', 'RECESS', 'LIBRARY', 'SELF STUDY',
-    'SEM', 'DAY', 'DATE', 'REF NO', 'TIMETABLE', 'TIME TABLE',
-  ]);
 
   const detectDays = (lineUpper) => {
     const out = [];
@@ -1659,58 +1750,84 @@ function parseTimetableText(text, targetPercent = 75.0) {
       if (parts.length >= 2 && parts[0] && parts[1]) {
         const code = parts[0].toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 10) || 'SUB';
         const name = parts[1];
-        if (ignoreNames.has(name.toUpperCase())) continue;
+        if (IGNORE_NAMES.has(name.toUpperCase())) continue;
         const instructor = parts[2] || '';
         const rowDays = detectDays((parts[3] || '').toUpperCase());
         const days = rowDays.length ? rowDays : [1, 3, 5];
         const typeCol = (parts[4] || '').toUpperCase();
+        const timeCol = (parts[5] || '').trim();
         const hasPr = typeCol.includes('LAB') || typeCol.includes('PRACT');
         const hasTh = typeCol.includes('THEORY') || !hasPr;
         let entry = collected.get(code);
         if (!entry) {
-          entry = { code, name, instructor, theoryDays: new Set(), practicalDays: new Set() };
+          entry = { code, name, instructor, theoryDays: new Set(), practicalDays: new Set(), slots: [] };
           collected.set(code, entry);
         }
-        if (hasTh) days.forEach((d) => entry.theoryDays.add(d));
-        if (hasPr) days.forEach((d) => entry.practicalDays.add(d));
+        days.forEach((d) => {
+          if (hasTh) {
+            entry.theoryDays.add(d);
+            entry.slots.push({ dayOfWeek: d, timeRange: timeCol, classType: ClassType.THEORY.code });
+          }
+          if (hasPr) {
+            entry.practicalDays.add(d);
+            entry.slots.push({ dayOfWeek: d, timeRange: timeCol, classType: ClassType.PRACTICAL.code });
+          }
+        });
         continue;
       }
     }
 
     const lineDays = detectDays(upper);
     if (lineDays.length) currentDay = lineDays[0];
+    const timeMatch = (line.match(TIME_RANGE_REGEX)?.[0] || '').replace(/\s+/g, ' ').trim();
+    const lineForSubjects = timeMatch ? line.replace(timeMatch, ' ') : line;
     const isLabHint =
       upper.includes('LAB') || upper.includes('PRACTICAL') || upper.includes('PRACT') || upper.includes('WORKSHOP');
 
     let matchedAny = false;
-    for (const match of line.matchAll(subjectFacultyRegex)) {
+    for (const match of lineForSubjects.matchAll(subjectFacultyRegex)) {
       const rawSubj = match[1].trim().replace(/\s+/g, ' ');
       const faculty = match[2].trim();
-      if (rawSubj.length < 2 || ignoreNames.has(rawSubj.toUpperCase())) continue;
-      const cleanCode = deriveCode(rawSubj);
+      if (rawSubj.length < 2 || IGNORE_NAMES.has(rawSubj.toUpperCase())) continue;
+      const [cleanCode, cleanName] = splitCodeAndName(rawSubj);
       let entry = collected.get(cleanCode);
       if (!entry) {
-        entry = { code: cleanCode, name: rawSubj, instructor: faculty, theoryDays: new Set(), practicalDays: new Set() };
+        entry = { code: cleanCode, name: cleanName, instructor: faculty, theoryDays: new Set(), practicalDays: new Set(), slots: [] };
         collected.set(cleanCode, entry);
       }
-      if (isLabHint) entry.practicalDays.add(currentDay);
-      else entry.theoryDays.add(currentDay);
+      const daysToAdd = lineDays.length ? lineDays : [currentDay];
+      daysToAdd.forEach((d) => {
+        if (isLabHint) {
+          entry.practicalDays.add(d);
+          entry.slots.push({ dayOfWeek: d, timeRange: timeMatch, classType: ClassType.PRACTICAL.code });
+        } else {
+          entry.theoryDays.add(d);
+          entry.slots.push({ dayOfWeek: d, timeRange: timeMatch, classType: ClassType.THEORY.code });
+        }
+      });
       matchedAny = true;
     }
 
     if (!matchedAny) {
-      for (const match of line.matchAll(codeDashNameRegex)) {
+      for (const match of lineForSubjects.matchAll(codeDashNameRegex)) {
         const rawCode = match[1].trim().toUpperCase().replace(/\s+/g, '');
         const rawName = match[2].trim().replace(/\s+/g, ' ');
-        if (ignoreNames.has(rawName.toUpperCase())) continue;
+        if (IGNORE_NAMES.has(rawName.toUpperCase())) continue;
         let entry = collected.get(rawCode);
         if (!entry) {
-          entry = { code: rawCode, name: rawName, instructor: '', theoryDays: new Set(), practicalDays: new Set() };
+          entry = { code: rawCode, name: rawName, instructor: '', theoryDays: new Set(), practicalDays: new Set(), slots: [] };
           collected.set(rawCode, entry);
         }
         const daysToUse = lineDays.length ? lineDays : [currentDay];
-        if (isLabHint) daysToUse.forEach((d) => entry.practicalDays.add(d));
-        else daysToUse.forEach((d) => entry.theoryDays.add(d));
+        daysToUse.forEach((d) => {
+          if (isLabHint) {
+            entry.practicalDays.add(d);
+            entry.slots.push({ dayOfWeek: d, timeRange: timeMatch, classType: ClassType.PRACTICAL.code });
+          } else {
+            entry.theoryDays.add(d);
+            entry.slots.push({ dayOfWeek: d, timeRange: timeMatch, classType: ClassType.THEORY.code });
+          }
+        });
       }
     }
   }
@@ -1718,6 +1835,13 @@ function parseTimetableText(text, targetPercent = 75.0) {
   return Array.from(collected.values()).map((item, idx) => {
     const hasTh = item.theoryDays.size > 0 || item.practicalDays.size === 0;
     const hasPr = item.practicalDays.size > 0;
+    const seenSlots = new Set();
+    const dedupSlots = item.slots.filter((s) => {
+      const k = `${s.dayOfWeek}|${s.timeRange}|${s.classType}`;
+      if (seenSlots.has(k)) return false;
+      seenSlots.add(k);
+      return true;
+    });
     return {
       localId: idx + 1,
       code: item.code,
@@ -1727,6 +1851,7 @@ function parseTimetableText(text, targetPercent = 75.0) {
       hasPractical: hasPr,
       scheduleDays: item.theoryDays.size ? Array.from(item.theoryDays).sort((a, b) => a - b) : hasTh ? [1, 3, 5] : [],
       practicalDays: Array.from(item.practicalDays).sort((a, b) => a - b),
+      timetableSlots: dedupSlots,
       targetPercent,
       colorHex: SubjectColorPalette[idx % SubjectColorPalette.length],
       selected: true,
@@ -1986,9 +2111,14 @@ class CampusStore {
 
     const summaries = subjects.map((subject) => {
       const subLogs = logsBySubject.get(subject.id) || [];
-      const theoryMetrics = calculateMetrics(subLogs, subject.targetPercent, ClassType.THEORY.code);
-      const practicalMetrics = calculateMetrics(subLogs, subject.targetPercent, ClassType.PRACTICAL.code);
-      const combinedMetrics = calculateMetrics(subLogs, subject.targetPercent, null);
+      const bThAtt = subject.baselineTheoryAttended || 0;
+      const bThCond = subject.baselineTheoryConducted || 0;
+      const bPrAtt = subject.baselinePracticalAttended || 0;
+      const bPrCond = subject.baselinePracticalConducted || 0;
+
+      const theoryMetrics = calculateMetrics(subLogs, subject.targetPercent, ClassType.THEORY.code, bThAtt, bThCond);
+      const practicalMetrics = calculateMetrics(subLogs, subject.targetPercent, ClassType.PRACTICAL.code, bPrAtt, bPrCond);
+      const combinedMetrics = calculateMetrics(subLogs, subject.targetPercent, null, bThAtt + bPrAtt, bThCond + bPrCond);
       const { currentStreak, longestStreak } = calculateStreak(subLogs);
       const hasAnyAlert =
         (subject.hasTheory && (theoryMetrics.statusBand.key === 'WARNING' || theoryMetrics.statusBand.key === 'CRITICAL')) ||
@@ -2013,8 +2143,13 @@ class CampusStore {
     const activeLogs = logs.filter((l) => activeIds.has(l.subjectId));
     const defaultTarget = user?.defaultTargetPercent ?? 75.0;
 
-    const overallTheoryMetrics = calculateMetrics(activeLogs, defaultTarget, ClassType.THEORY.code);
-    const overallPracticalMetrics = calculateMetrics(activeLogs, defaultTarget, ClassType.PRACTICAL.code);
+    const baseThAtt = activeSummaries.reduce((acc, s) => acc + (s.subject.baselineTheoryAttended || 0), 0);
+    const baseThCond = activeSummaries.reduce((acc, s) => acc + (s.subject.baselineTheoryConducted || 0), 0);
+    const basePrAtt = activeSummaries.reduce((acc, s) => acc + (s.subject.baselinePracticalAttended || 0), 0);
+    const basePrCond = activeSummaries.reduce((acc, s) => acc + (s.subject.baselinePracticalConducted || 0), 0);
+
+    const overallTheoryMetrics = calculateMetrics(activeLogs, defaultTarget, ClassType.THEORY.code, baseThAtt, baseThCond);
+    const overallPracticalMetrics = calculateMetrics(activeLogs, defaultTarget, ClassType.PRACTICAL.code, basePrAtt, basePrCond);
     const overallMetrics = projectTargetMetrics(
       overallTheoryMetrics.attendedCount + overallPracticalMetrics.attendedCount,
       overallTheoryMetrics.conductedCount + overallPracticalMetrics.conductedCount,
@@ -2161,6 +2296,10 @@ class CampusStore {
     hasPractical = false,
     scheduleDays = [1, 3, 5],
     practicalDays = [],
+    baselineTheoryAttended = 0,
+    baselineTheoryConducted = 0,
+    baselinePracticalAttended = 0,
+    baselinePracticalConducted = 0,
   }) {
     if (!this.state.user) return;
     const uid = this.state.user.id;
@@ -2172,6 +2311,10 @@ class CampusStore {
     const cleanPr = hasPractical
       ? Array.from(new Set(prSource.filter((d) => d >= 1 && d <= 7))).sort((a, b) => a - b)
       : [];
+    const thCond = Math.max(0, Number(baselineTheoryConducted) || 0);
+    const thAtt = Math.max(0, Math.min(thCond, Number(baselineTheoryAttended) || 0));
+    const prCond = Math.max(0, Number(baselinePracticalConducted) || 0);
+    const prAtt = Math.max(0, Math.min(prCond, Number(baselinePracticalAttended) || 0));
 
     if (subjectId == null) {
       this.db.subjects.push({
@@ -2186,6 +2329,11 @@ class CampusStore {
         hasPractical: Boolean(hasPractical),
         scheduleDays: cleanTh,
         practicalDays: cleanPr,
+        timetableSlots: [],
+        baselineTheoryAttended: safeTheory ? thAtt : 0,
+        baselineTheoryConducted: safeTheory ? thCond : 0,
+        baselinePracticalAttended: hasPractical ? prAtt : 0,
+        baselinePracticalConducted: hasPractical ? prCond : 0,
         isArchived: false,
         createdAt: nowIsoTimestamp(),
       });
@@ -2202,11 +2350,46 @@ class CampusStore {
         s.hasPractical = Boolean(hasPractical);
         s.scheduleDays = cleanTh;
         s.practicalDays = cleanPr;
+        s.baselineTheoryAttended = safeTheory ? thAtt : 0;
+        s.baselineTheoryConducted = safeTheory ? thCond : 0;
+        s.baselinePracticalAttended = hasPractical ? prAtt : 0;
+        s.baselinePracticalConducted = hasPractical ? prCond : 0;
         this.showToast('Subject updated');
       }
     }
     this._saveDb();
     this._refreshCurrentUser();
+  }
+
+  recordClassSwap({ scheduledSubjectId, replacingSubjectId, date, note = '' }) {
+    if (!this.state.user) return;
+    const sched = this.db.subjects.find((s) => s.id === scheduledSubjectId);
+    const repl = this.db.subjects.find((s) => s.id === replacingSubjectId);
+    if (!sched || !repl) return;
+    const now = nowIsoTimestamp();
+    this.db.logs.push({
+      id: this._allocId(),
+      subjectId: scheduledSubjectId,
+      date,
+      classType: ClassType.THEORY.code,
+      status: AttendanceStatus.REPLACED.code,
+      note: note ? `Replaced by ${repl.code} · ${note}` : `Replaced by ${repl.code}`,
+      createdAt: now,
+      updatedAt: now,
+    });
+    this.db.logs.push({
+      id: this._allocId(),
+      subjectId: replacingSubjectId,
+      date,
+      classType: ClassType.THEORY.code,
+      status: AttendanceStatus.EXTRA_CLASS.code,
+      note: `Took slot of ${sched.code}`,
+      createdAt: now,
+      updatedAt: now,
+    });
+    this._saveDb();
+    this._refreshCurrentUser();
+    this.showToast(`${sched.code} swapped → ${repl.code} (+1 attended)`);
   }
 
   setSubjectArchived(subjectId, archived) {
@@ -2391,6 +2574,7 @@ class CampusStore {
         existing.hasPractical = Boolean(d.hasPractical);
         existing.scheduleDays = thDays;
         existing.practicalDays = prDays;
+        existing.timetableSlots = Array.isArray(d.timetableSlots) ? d.timetableSlots : [];
       } else {
         const created = {
           id: this._allocId(),
@@ -2404,6 +2588,11 @@ class CampusStore {
           hasPractical: Boolean(d.hasPractical),
           scheduleDays: thDays,
           practicalDays: prDays,
+          timetableSlots: Array.isArray(d.timetableSlots) ? d.timetableSlots : [],
+          baselineTheoryAttended: 0,
+          baselineTheoryConducted: 0,
+          baselinePracticalAttended: 0,
+          baselinePracticalConducted: 0,
           isArchived: false,
           createdAt: now,
         };
@@ -2533,21 +2722,18 @@ function renderBarFill(percentage, color) {
   return `<div class="bar-track"><div class="bar-fill" style="width:${w}%;background:${color}"></div></div>`;
 }
 function renderQuickButtons({ subjectId, classType, currentStatus }) {
-  const options = statusesForClassType(classType);
   return `
     <div class="quick-row">
-      ${options
-        .map((st) => {
-          const selected = currentStatus === st.code;
-          return `<button type="button" class="quick-btn ${selected ? 'selected' : ''}"
-            data-action="quick-mark"
-            data-subject-id="${subjectId}"
-            data-class-type="${classType}"
-            data-status="${st.code}"
-            title="${escapeHtml(st.label)}"
-            style="${selected ? `background:${st.color}` : ''}">${st.shortCode}</button>`;
-        })
-        .join('')}
+      ${QUICK_DAILY_STATUSES.map((st) => {
+        const selected = currentStatus === st.code;
+        const txt = st.code === 'present' ? 'P · Present' : st.code === 'absent' ? 'A · Absent' : 'Off · Cancel';
+        return `<button type="button" class="quick-btn ${selected ? 'selected' : ''}"
+          data-action="quick-mark"
+          data-subject-id="${subjectId}"
+          data-class-type="${classType}"
+          data-status="${st.code}"
+          style="${selected ? `background:${st.color}` : ''}">${txt}</button>`;
+      }).join('')}
     </div>
   `;
 }
@@ -2611,6 +2797,25 @@ function openSubjectModal(modalRoot, { initial = null, defaultTarget = 75, onSav
           : ''
       }
       <div class="field">
+        <label>Prior Attendance Before App (Optional)</label>
+        ${
+          hasTheoryChecked
+            ? `<div class="grid-2" style="margin-bottom:6px">
+                <input id="fBaseThAtt" class="input" type="number" min="0" placeholder="TH Attended" value="${sheet ? sheet.querySelector('#fBaseThAtt')?.value || '' : initial?.baselineTheoryAttended || ''}"/>
+                <input id="fBaseThCond" class="input" type="number" min="0" placeholder="TH Conducted" value="${sheet ? sheet.querySelector('#fBaseThCond')?.value || '' : initial?.baselineTheoryConducted || ''}"/>
+              </div>`
+            : ''
+        }
+        ${
+          hasPracticalChecked
+            ? `<div class="grid-2">
+                <input id="fBasePrAtt" class="input" type="number" min="0" placeholder="PR Attended" value="${sheet ? sheet.querySelector('#fBasePrAtt')?.value || '' : initial?.baselinePracticalAttended || ''}"/>
+                <input id="fBasePrCond" class="input" type="number" min="0" placeholder="PR Conducted" value="${sheet ? sheet.querySelector('#fBasePrCond')?.value || '' : initial?.baselinePracticalConducted || ''}"/>
+              </div>`
+            : ''
+        }
+      </div>
+      <div class="field">
         <label>Accent Color</label>
         <div class="row" style="gap:10px" id="fColors">
           ${SubjectColorPalette.map(
@@ -2668,6 +2873,15 @@ function openSubjectModal(modalRoot, { initial = null, defaultTarget = 75, onSav
       }
       const hasTheory = sheet.querySelector('#fTheory').checked;
       const hasPractical = sheet.querySelector('#fPractical').checked;
+      const bThAtt = Number(sheet.querySelector('#fBaseThAtt')?.value) || 0;
+      const bThCond = Number(sheet.querySelector('#fBaseThCond')?.value) || 0;
+      const bPrAtt = Number(sheet.querySelector('#fBasePrAtt')?.value) || 0;
+      const bPrCond = Number(sheet.querySelector('#fBasePrCond')?.value) || 0;
+      if ((bThAtt > bThCond && bThCond > 0) || (bThAtt > 0 && bThCond === 0) ||
+          (bPrAtt > bPrCond && bPrCond > 0) || (bPrAtt > 0 && bPrCond === 0)) {
+        sheet.querySelector('#fErr').textContent = 'Prior attended cannot exceed conducted sessions.';
+        return;
+      }
       onSave({
         subjectId: initial?.id ?? null,
         code,
@@ -2679,6 +2893,10 @@ function openSubjectModal(modalRoot, { initial = null, defaultTarget = 75, onSav
         hasPractical,
         scheduleDays: hasTheory ? Array.from(days).sort((a, b) => a - b) : [],
         practicalDays: hasPractical ? Array.from(prDays).sort((a, b) => a - b) : [],
+        baselineTheoryAttended: bThAtt,
+        baselineTheoryConducted: bThCond,
+        baselinePracticalAttended: bPrAtt,
+        baselinePracticalConducted: bPrCond,
       });
       close();
     };
@@ -2686,7 +2904,7 @@ function openSubjectModal(modalRoot, { initial = null, defaultTarget = 75, onSav
 
   openModal(modalRoot, '', (sheet, close) => renderModal(sheet, close));
 }
-function openLogModal(modalRoot, { subjects, initialLog = null, initialSubjectId = null, initialClassType = null, initialDate = todayIso(), onSave, onDelete }) {
+function openLogModal(modalRoot, { subjects, initialLog = null, initialSubjectId = null, initialClassType = null, initialDate = todayIso(), onSave, onRecordSwap, onDelete }) {
   if (!subjects.length) return;
   let subjectId = initialLog?.subjectId ?? initialSubjectId ?? subjects[0].id;
   const pickDefaultClassType = (sid) => {
@@ -2698,6 +2916,7 @@ function openLogModal(modalRoot, { subjects, initialLog = null, initialSubjectId
   let classType = initialLog?.classType ?? initialClassType ?? pickDefaultClassType(subjectId);
   let status = initialLog?.status ?? AttendanceStatus.PRESENT.code;
   let date = initialLog?.date ?? initialDate;
+  let replacingSubjectId = subjects.find((s) => s.id !== subjectId)?.id ?? null;
 
   const renderInner = (sheet, close) => {
     const selectedSubject = subjects.find((s) => s.id === subjectId) || subjects[0];
@@ -2711,10 +2930,14 @@ function openLogModal(modalRoot, { subjects, initialLog = null, initialSubjectId
     if (!allowedStatuses.some((x) => x.code === status)) {
       status = AttendanceStatus.PRESENT.code;
     }
+    const otherSubjects = subjects.filter((s) => s.id !== subjectId);
+    if (replacingSubjectId === subjectId || !otherSubjects.some((s) => s.id === replacingSubjectId)) {
+      replacingSubjectId = otherSubjects[0]?.id ?? null;
+    }
 
     sheet.innerHTML = `
       <div class="row-between">
-        <h2 class="h2">${initialLog ? 'Edit Attendance Log' : 'Log Attendance'}</h2>
+        <h2 class="h2">${initialLog ? 'Edit Attendance Log' : 'Log Attendance / Swap'}</h2>
         <button type="button" class="icon-btn" id="mClose" style="transform:rotate(45deg)">${icon('plus', 18)}</button>
       </div>
       <div class="field">
@@ -2735,7 +2958,7 @@ function openLogModal(modalRoot, { subjects, initialLog = null, initialSubjectId
         </div>
       </div>
       <div class="field">
-        <label>Status (${classType === 'practical' ? 'Practical: P / A / C only' : 'Theory: P / A / C / R / E'})</label>
+        <label>Status</label>
         <div class="chip-wrap" id="lStatusWrap">
           ${allowedStatuses
             .map(
@@ -2746,13 +2969,23 @@ function openLogModal(modalRoot, { subjects, initialLog = null, initialSubjectId
             .join('')}
         </div>
       </div>
+      ${
+        status === AttendanceStatus.REPLACED.code && !initialLog && otherSubjects.length && onRecordSwap
+          ? `<div class="field">
+              <label>Replaced by which subject? (Auto-marks +1 attended for it)</label>
+              <select class="select" id="lReplaceSubj">
+                ${otherSubjects.map((s) => `<option value="${s.id}" ${s.id === replacingSubjectId ? 'selected' : ''}>${escapeHtml(s.code)} — ${escapeHtml(s.name)}</option>`).join('')}
+              </select>
+            </div>`
+          : ''
+      }
       <div class="field">
         <label>Note (optional)</label>
-        <input class="input" id="lNote" placeholder="e.g. Replaced by CAP / Extra session" value="${escapeHtml(initialLog?.note || '')}"/>
+        <input class="input" id="lNote" placeholder="Topic, lab batch, or remark" value="${escapeHtml(initialLog?.note || '')}"/>
       </div>
       <div class="row" style="gap:8px">
         ${initialLog ? `<button type="button" class="btn btn-danger-outline" id="lDelete">Delete</button>` : ''}
-        <button type="button" class="btn btn-primary flex-1" id="lSave">${initialLog ? 'Update Log' : 'Save Log'}</button>
+        <button type="button" class="btn btn-primary flex-1" id="lSave">${initialLog ? 'Update Log' : status === AttendanceStatus.REPLACED.code && otherSubjects.length && onRecordSwap ? 'Swap & Save Both' : 'Save Log'}</button>
       </div>
     `;
 
@@ -2777,14 +3010,29 @@ function openLogModal(modalRoot, { subjects, initialLog = null, initialSubjectId
         renderInner(sheet, close);
       };
     });
+    sheet.querySelector('#lReplaceSubj')?.addEventListener('change', (e) => {
+      replacingSubjectId = Number(e.target.value);
+    });
     sheet.querySelector('#lSave').onclick = () => {
+      const cleanDate = sheet.querySelector('#lDate').value || todayIso();
+      const cleanNote = sheet.querySelector('#lNote').value.trim();
+      if (status === AttendanceStatus.REPLACED.code && !initialLog && replacingSubjectId && onRecordSwap) {
+        onRecordSwap({
+          scheduledSubjectId: subjectId,
+          replacingSubjectId,
+          date: cleanDate,
+          note: cleanNote,
+        });
+        close();
+        return;
+      }
       onSave({
         logId: initialLog?.id ?? null,
         subjectId,
-        date: sheet.querySelector('#lDate').value || todayIso(),
+        date: cleanDate,
         classType,
         status,
-        note: sheet.querySelector('#lNote').value.trim(),
+        note: cleanNote,
       });
       close();
     };
@@ -2953,6 +3201,7 @@ function renderDashboardView(
     onOpenLogModal,
     onOpenAddSubject,
     onOpenImport,
+    onOpenWeeklyTimetable,
     onOpenSubject,
     onGoToSubjects,
     onGoToCalendar,
@@ -2998,8 +3247,8 @@ function renderDashboardView(
         <span class="muted">${escapeHtml(metaLine)}</span>
       </div>
       <div class="row" style="gap:8px">
-        <button type="button" class="btn btn-outline btn-sm" id="dashImportBtn">${icon('timetable', 15)} Import</button>
-        <button type="button" class="btn btn-primary btn-sm" id="dashLogBtn">${icon('plus', 15)} Log</button>
+        <button type="button" class="btn btn-outline btn-sm" id="dashScheduleBtn">${icon('timetable', 15)} Schedule</button>
+        <button type="button" class="btn btn-primary btn-sm" id="dashLogBtn">${icon('plus', 15)} Log / Swap</button>
       </div>
     </div>
 
@@ -3015,6 +3264,18 @@ function renderDashboardView(
         : ''
     }
 
+    ${
+      !active.length
+        ? `<div class="card col" style="align-items:center;text-align:center;padding:26px;gap:12px">
+            <span style="color:var(--primary)">${icon('timetable', 34)}</span>
+            <div class="h2">Set up your timetable</div>
+            <p class="muted" style="margin:0">Scan your timetable photo/PDF with AI, paste your schedule, or add subjects manually.</p>
+            <div class="row" style="gap:8px">
+              <button type="button" class="btn btn-primary btn-sm" id="emptyImportBtn">Scan / Import</button>
+              <button type="button" class="btn btn-outline btn-sm" id="emptyAddSubjBtn">Add Subject</button>
+            </div>
+          </div>`
+        : `
     <div class="hero-card col" style="gap:14px">
       <div class="row-between">
         <div class="col" style="gap:2px">
@@ -3075,16 +3336,7 @@ function renderDashboardView(
     </div>
 
     ${
-      !active.length
-        ? `<div class="card col" style="align-items:center;text-align:center;padding:24px;gap:10px">
-            <div class="h3">No subjects yet</div>
-            <p class="muted" style="margin:0">Import your college timetable (PDF/Photo/Preset) or add a subject manually.</p>
-            <div class="row" style="gap:8px">
-              <button type="button" class="btn btn-primary btn-sm" id="emptyImportBtn">Import Timetable</button>
-              <button type="button" class="btn btn-outline btn-sm" id="emptyAddSubjBtn">Add Subject</button>
-            </div>
-          </div>`
-        : todayDow === 7
+      todayDow === 7
         ? `<div class="card col" style="gap:6px">
             <div class="h3">Sunday Off</div>
             <div class="muted">Sundays are automatically marked as weekly holidays. Tap "All (${active.length})" or Log above to review attendance.</div>
@@ -3093,7 +3345,7 @@ function renderDashboardView(
         ? `<div class="card row-between">
             <div class="col" style="gap:2px">
               <div class="h3">No classes scheduled today</div>
-              <div class="micro">Tap Log above for an extra class, or tap All (${active.length}) to browse subjects.</div>
+              <div class="micro">Tap Log / Swap above for an extra class, or tap Schedule to inspect Mon–Sat.</div>
             </div>
           </div>`
         : scheduledToday
@@ -3149,12 +3401,13 @@ function renderDashboardView(
               `;
             })
             .join('')
+    }`
     }
   `;
 
-  container.querySelector('#dashImportBtn').onclick = onOpenImport;
+  container.querySelector('#dashScheduleBtn').onclick = onOpenWeeklyTimetable;
   container.querySelector('#dashLogBtn').onclick = () => onOpenLogModal(null, null);
-  container.querySelector('#dashSeeAll').onclick = onGoToSubjects;
+  container.querySelector('#dashSeeAll')?.addEventListener('click', onGoToSubjects);
   container.querySelector('#dashHolidayCard')?.addEventListener('click', onGoToCalendar);
   container.querySelector('#emptyImportBtn')?.addEventListener('click', onOpenImport);
   container.querySelector('#emptyAddSubjBtn')?.addEventListener('click', onOpenAddSubject);
@@ -3806,6 +4059,12 @@ function renderCalendarView(
 
 
 // --- js/ui/timetableImportView.js ---
+
+
+
+
+
+const AI_KEY_STORAGE = 'campuspulse_gemini_api_key';
 function renderTimetableImportView(
   container,
   modalRoot,
@@ -3824,6 +4083,7 @@ function renderTimetableImportView(
         hasPractical: false,
         scheduleDays: [1, 3, 5],
         practicalDays: [],
+        timetableSlots: [],
         targetPercent: defaultTargetPercent,
         colorHex: SubjectColorPalette[0],
         selected: true,
@@ -3831,6 +4091,12 @@ function renderTimetableImportView(
     ];
     importState.nextId = 2;
     importState.pastedText = '';
+    importState.previewTab = 'subjects'; // 'subjects' | 'grid'
+    importState.gridDay = 1;
+    importState.showAiBox = false;
+    importState.apiKey = typeof window !== 'undefined' ? window.localStorage?.getItem(AI_KEY_STORAGE) || '' : '';
+    importState.lastFileBase64 = null;
+    importState.lastFileMime = null;
     importState.replaceExisting = false;
     importState.previewImageUrl = null;
     importState.statusMessage = '';
@@ -3843,12 +4109,43 @@ function renderTimetableImportView(
   const rerender = () =>
     renderTimetableImportView(container, modalRoot, defaultTargetPercent, importState, { onBack, onImportDrafts });
 
+  const renderGridDayCards = () => {
+    const day = importState.gridDay || 1;
+    const dayDrafts = importState.drafts.filter(
+      (d) =>
+        d.selected &&
+        d.name.trim().length > 0 &&
+        (d.scheduleDays.includes(day) || (d.practicalDays || []).includes(day))
+    );
+    if (!dayDrafts.length) {
+      return `<div class="card muted" style="text-align:center">No classes scheduled on ${shortWeekdayLabel(day)}. Switch to "Edit Subjects" to adjust weekdays.</div>`;
+    }
+    return dayDrafts
+      .map((d) => {
+        const slotsToday = (d.timetableSlots || []).filter((s) => s.dayOfWeek === day);
+        const slotDesc = slotsToday.length
+          ? slotsToday.map((s) => [s.timeRange, s.classType === 'practical' ? 'Practical' : 'Theory'].filter(Boolean).join(' ')).join(' • ')
+          : [d.hasTheory && d.scheduleDays.includes(day) ? 'Theory' : '', d.hasPractical && (d.practicalDays || []).includes(day) ? 'Practical' : '']
+              .filter(Boolean)
+              .join(' • ');
+        return `
+          <div class="card row" style="padding:12px 14px;gap:10px">
+            <span class="pill" style="background:${d.colorHex}1F;color:${d.colorHex}">${escapeHtml(d.code || 'SUB')}</span>
+            <div class="col flex-1" style="gap:2px">
+              <div class="h3">${escapeHtml(d.name)}</div>
+              <div class="micro">${escapeHtml([slotDesc, d.instructor].filter(Boolean).join(' · '))}</div>
+            </div>
+          </div>`;
+      })
+      .join('');
+  };
+
   container.innerHTML = `
     <div class="row" style="gap:10px">
       <button type="button" class="icon-btn" id="impBack" aria-label="Back">${icon('back', 20)}</button>
       <div class="col flex-1" style="gap:1px">
         <h1 class="h2">Import Timetable</h1>
-        <span class="micro">Upload PDF / Image, paste schedule text, or add rows</span>
+        <span class="micro">Gemini AI + PDF Extractor + Weekly Mon–Sat Arrangement</span>
       </div>
     </div>
 
@@ -3856,14 +4153,33 @@ function renderTimetableImportView(
       <div class="row" style="gap:10px">
         <span style="color:var(--primary)">${icon('upload', 20)}</span>
         <div class="col flex-1" style="gap:2px">
-          <span class="h3">Upload Timetable PDF or Photo</span>
-          <span class="micro">Selectable PDFs auto-extract subjects offline; photos stay pinned above the editor for easy reference.</span>
+          <span class="h3">Scan Timetable Photo or PDF</span>
+          <span class="micro">Selectable PDFs extract automatically; add a free Gemini API key to AI-scan any photo into a full Mon–Sat schedule.</span>
         </div>
       </div>
       <input type="file" id="ttFileInput" accept="application/pdf,image/*" hidden/>
-      <button type="button" class="btn btn-primary btn-block" id="ttChooseBtn" ${importState.isProcessing ? 'disabled' : ''}>
-        ${icon('upload', 16)} ${importState.isProcessing ? 'Reading Timetable...' : 'Choose PDF or Image'}
-      </button>
+      <div class="row" style="gap:8px">
+        <button type="button" class="btn btn-primary flex-1" id="ttChooseBtn" ${importState.isProcessing ? 'disabled' : ''}>
+          ${icon('upload', 16)} ${importState.isProcessing ? 'Scanning...' : 'Upload PDF / Photo'}
+        </button>
+        <button type="button" class="btn btn-outline" id="ttAiToggle">${importState.apiKey ? 'AI On' : 'AI Key'}</button>
+      </div>
+      ${
+        importState.showAiBox
+          ? `<div class="col" style="gap:8px;padding-top:4px">
+              <div class="field">
+                <label>Free Gemini API Key (Google AI Studio)</label>
+                <input id="ttApiKey" type="password" class="input" placeholder="AIza..." value="${escapeHtml(importState.apiKey || '')}"/>
+              </div>
+              <div class="micro">Stored locally on your device. Enables AI Vision reading of any timetable photo or scanned PDF.</div>
+              ${
+                importState.lastFileBase64 && importState.apiKey
+                  ? `<button type="button" class="btn btn-outline btn-sm btn-block" id="ttReScanAi" ${importState.isProcessing ? 'disabled' : ''}>Re-Scan Attached File with Gemini AI</button>`
+                  : ''
+              }
+            </div>`
+          : ''
+      }
       ${
         importState.statusMessage
           ? `<div class="micro" style="color:var(--primary);font-weight:600">${escapeHtml(importState.statusMessage)}</div>`
@@ -3879,71 +4195,91 @@ function renderTimetableImportView(
     <div class="card col" style="gap:10px">
       <div class="row" style="gap:8px">
         <span style="color:var(--mint)">${icon('timetable', 18)}</span>
-        <span class="h3">Paste Timetable Text</span>
+        <span class="h3">Paste Schedule Text (Optional)</span>
       </div>
-      <span class="micro">Universal format support: e.g. "MON CS101 - Data Structures", "Calculus (Dr. Sen)", or "CS102 | Algorithms | Prof. Roy | Mon Wed | Theory, Lab"</span>
-      <textarea id="ttPasteArea" class="input" rows="3" placeholder="MON CS101 - Data Structures&#10;TUE Data Structures Lab (Dr. Rao)&#10;MA102 | Linear Algebra | Prof. Sen | Tue Thu | Theory">${escapeHtml(importState.pastedText || '')}</textarea>
-      <button type="button" class="btn btn-outline btn-block" id="ttParseBtn">Extract Subjects from Text</button>
+      <textarea id="ttPasteArea" class="input" rows="3" placeholder="MON 10:00-11:00 CS101 - Data Structures&#10;TUE CS101 Lab (Dr. Rao)&#10;MA102 | Linear Algebra | Prof. Sen | Tue Thu | Theory">${escapeHtml(importState.pastedText || '')}</textarea>
+      <button type="button" class="btn btn-outline btn-block" id="ttParseBtn">Extract & Arrange Timetable</button>
     </div>
 
     <div class="row-between">
-      <h2 class="h2">Subjects (${selectedCount} ready)</h2>
-      <button type="button" class="btn btn-outline btn-sm" id="addCustomDraftBtn">${icon('plus', 14)} Add Subject</button>
+      <h2 class="h2">Arranged (${selectedCount} ready)</h2>
+      <button type="button" class="btn btn-outline btn-sm" id="addCustomDraftBtn">${icon('plus', 14)} Add Row</button>
     </div>
 
-    ${importState.drafts
-      .map(
-        (d, idx) => `
-        <div class="card col" style="gap:10px" data-draft-idx="${idx}">
-          <div class="row-between">
-            <label class="check-row" style="font-weight:700">
-              <input type="checkbox" class="d-select" ${d.selected ? 'checked' : ''}/>
-              <span style="color:${d.colorHex}">${escapeHtml(d.code || `SUB ${idx + 1}`)}</span>
-            </label>
-            <button type="button" class="icon-btn d-remove" title="Remove" style="color:var(--red)">${icon('trash', 15)}</button>
-          </div>
-          <div class="grid-2">
-            <div class="field"><label>Code</label><input class="input d-code" placeholder="CS101" value="${escapeHtml(d.code)}"/></div>
-            <div class="field"><label>Faculty</label><input class="input d-inst" placeholder="Dr. Rao" value="${escapeHtml(d.instructor)}"/></div>
-          </div>
-          <div class="field"><label>Subject Name *</label><input class="input d-name" placeholder="Data Structures" value="${escapeHtml(d.name)}"/></div>
-          <div class="row" style="gap:16px">
-            <label class="check-row"><input type="checkbox" class="d-theory" ${d.hasTheory ? 'checked' : ''}/> Theory</label>
-            <label class="check-row"><input type="checkbox" class="d-practical" ${d.hasPractical ? 'checked' : ''}/> Practical / Lab</label>
-          </div>
-          ${
-            d.hasTheory
-              ? `<div class="field">
-                  <label>${d.hasPractical ? 'Theory Days' : 'Class Days'}</label>
-                  <div class="chip-wrap">
-                    ${dayNames
-                      .map(
-                        (dn, dIdx) =>
-                          `<button type="button" class="chip d-day ${d.scheduleDays.includes(dIdx + 1) ? 'active' : ''}" data-day="${dIdx + 1}">${dn}</button>`
-                      )
-                      .join('')}
-                  </div>
-                </div>`
-              : ''
-          }
-          ${
-            d.hasPractical
-              ? `<div class="field">
-                  <label>Practical / Lab Days</label>
-                  <div class="chip-wrap">
-                    ${dayNames
-                      .map(
-                        (dn, dIdx) =>
-                          `<button type="button" class="chip d-prday ${(d.practicalDays || []).includes(dIdx + 1) ? 'active' : ''}" data-day="${dIdx + 1}">${dn}</button>`
-                      )
-                      .join('')}
-                  </div>
-                </div>`
-              : ''
-          }
-        </div>`
-      )
-      .join('')}
+    <div class="segmented" id="impPreviewSeg">
+      <button type="button" data-ptab="subjects" class="${importState.previewTab === 'subjects' ? 'active' : ''}">Edit Subjects</button>
+      <button type="button" data-ptab="grid" class="${importState.previewTab === 'grid' ? 'active' : ''}">Mon–Sat Grid</button>
+    </div>
+
+    ${
+      importState.previewTab === 'grid'
+        ? `
+      <div class="chip-scroll" id="impGridDays">
+        ${[1, 2, 3, 4, 5, 6]
+          .map((d) => {
+            const count = importState.drafts.filter(
+              (dr) => dr.selected && dr.name.trim() && (dr.scheduleDays.includes(d) || (dr.practicalDays || []).includes(d))
+            ).length;
+            return `<button type="button" class="chip ${importState.gridDay === d ? 'active' : ''}" data-gday="${d}">${shortWeekdayLabel(d)} (${count})</button>`;
+          })
+          .join('')}
+      </div>
+      ${renderGridDayCards()}
+    `
+        : importState.drafts
+            .map(
+              (d, idx) => `
+              <div class="card col" style="gap:10px" data-draft-idx="${idx}">
+                <div class="row-between">
+                  <label class="check-row" style="font-weight:700">
+                    <input type="checkbox" class="d-select" ${d.selected ? 'checked' : ''}/>
+                    <span style="color:${d.colorHex}">${escapeHtml(d.code || `SUB ${idx + 1}`)}</span>
+                  </label>
+                  <button type="button" class="icon-btn d-remove" title="Remove" style="color:var(--red)">${icon('trash', 15)}</button>
+                </div>
+                <div class="grid-2">
+                  <div class="field"><label>Code</label><input class="input d-code" placeholder="CS101" value="${escapeHtml(d.code)}"/></div>
+                  <div class="field"><label>Faculty</label><input class="input d-inst" placeholder="Dr. Rao" value="${escapeHtml(d.instructor)}"/></div>
+                </div>
+                <div class="field"><label>Subject Name *</label><input class="input d-name" placeholder="Data Structures" value="${escapeHtml(d.name)}"/></div>
+                <div class="row" style="gap:16px">
+                  <label class="check-row"><input type="checkbox" class="d-theory" ${d.hasTheory ? 'checked' : ''}/> Theory</label>
+                  <label class="check-row"><input type="checkbox" class="d-practical" ${d.hasPractical ? 'checked' : ''}/> Practical / Lab</label>
+                </div>
+                ${
+                  d.hasTheory
+                    ? `<div class="field">
+                        <label>${d.hasPractical ? 'Theory Days' : 'Class Days'}</label>
+                        <div class="chip-wrap">
+                          ${dayNames
+                            .map(
+                              (dn, dIdx) =>
+                                `<button type="button" class="chip d-day ${d.scheduleDays.includes(dIdx + 1) ? 'active' : ''}" data-day="${dIdx + 1}">${dn}</button>`
+                            )
+                            .join('')}
+                        </div>
+                      </div>`
+                    : ''
+                }
+                ${
+                  d.hasPractical
+                    ? `<div class="field">
+                        <label>Practical / Lab Days</label>
+                        <div class="chip-wrap">
+                          ${dayNames
+                            .map(
+                              (dn, dIdx) =>
+                                `<button type="button" class="chip d-prday ${(d.practicalDays || []).includes(dIdx + 1) ? 'active' : ''}" data-day="${dIdx + 1}">${dn}</button>`
+                            )
+                            .join('')}
+                        </div>
+                      </div>`
+                    : ''
+                }
+              </div>`
+            )
+            .join('')
+    }
 
     <div class="card col" style="gap:12px">
       <label class="check-row">
@@ -3951,27 +4287,66 @@ function renderTimetableImportView(
         <span>Replace existing subjects (deletes prior subjects & logs)</span>
       </label>
       <button type="button" class="btn btn-primary btn-block" id="ttImportSubmit" ${selectedCount === 0 ? 'disabled' : ''}>
-        ${icon('check', 16)} Import ${selectedCount} Subject${selectedCount === 1 ? '' : 's'}
+        ${icon('check', 16)} Save ${selectedCount} Subject${selectedCount === 1 ? '' : 's'} & Schedule
       </button>
     </div>
   `;
 
   container.querySelector('#impBack').onclick = onBack;
   container.querySelector('#ttChooseBtn').onclick = () => container.querySelector('#ttFileInput').click();
+  container.querySelector('#ttAiToggle').onclick = () => {
+    importState.showAiBox = !importState.showAiBox;
+    rerender();
+  };
+  container.querySelector('#ttApiKey')?.addEventListener('input', (e) => {
+    importState.apiKey = e.target.value.trim();
+    try {
+      window.localStorage?.setItem(AI_KEY_STORAGE, importState.apiKey);
+    } catch {
+      // ignore
+    }
+  });
 
+  const runAiOnAttached = async () => {
+    if (!importState.lastFileBase64 || !importState.apiKey) return;
+    importState.isProcessing = true;
+    importState.statusMessage = 'Running Gemini AI table extraction...';
+    rerender();
+    try {
+      const drafts = await extractWithGeminiVision(
+        importState.apiKey,
+        importState.lastFileMime || 'image/jpeg',
+        importState.lastFileBase64,
+        defaultTargetPercent
+      );
+      if (drafts.length > 0) {
+        importState.drafts = drafts;
+        importState.nextId = drafts.length + 1;
+        importState.previewTab = 'grid';
+        importState.statusMessage = `Gemini AI extracted ${drafts.length} subjects and arranged your Mon–Sat grid!`;
+      } else {
+        importState.statusMessage = 'AI returned 0 subjects — crop clearly to the timetable grid.';
+      }
+    } catch (err) {
+      importState.statusMessage = `Gemini AI error: ${err.message}`;
+    }
+    importState.isProcessing = false;
+    rerender();
+  };
+
+  container.querySelector('#ttReScanAi')?.addEventListener('click', runAiOnAttached);
   container.querySelector('#ttPasteArea').oninput = (e) => {
     importState.pastedText = e.target.value;
   };
-
   container.querySelector('#ttParseBtn').onclick = () => {
     const parsed = parseTimetableText(importState.pastedText || '', defaultTargetPercent);
     if (parsed.length > 0) {
       importState.drafts = parsed;
       importState.nextId = parsed.length + 1;
-      importState.statusMessage = `Extracted ${parsed.length} subjects from text. Review & import below.`;
+      importState.previewTab = 'grid';
+      importState.statusMessage = `Arranged ${parsed.length} subjects from text!`;
     } else {
-      importState.statusMessage =
-        'No matching pattern found — try "CODE - Subject", "Subject (Faculty)", or "CODE | Name | Faculty | Days | Type".';
+      importState.statusMessage = 'No matching pattern found — use CODE - Subject, Subject (Faculty), or pipe rows.';
     }
     rerender();
   };
@@ -3980,36 +4355,46 @@ function renderTimetableImportView(
     const file = e.target.files?.[0];
     if (!file) return;
     importState.isProcessing = true;
-    importState.statusMessage = 'Reading file...';
+    importState.statusMessage = 'Reading timetable...';
     rerender();
 
     try {
+      const buf = await file.arrayBuffer();
+      const bytes = new Uint8Array(buf);
+      let b64 = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) {
+        b64 += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      }
+      importState.lastFileBase64 = btoa(b64);
+      importState.lastFileMime = file.type || (file.name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'image/jpeg');
+
       if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
         importState.previewImageUrl = null;
-        const buf = await file.arrayBuffer();
-        const text = await extractTextFromPdfBytes(new Uint8Array(buf));
+        if (importState.apiKey) {
+          await runAiOnAttached();
+          return;
+        }
+        const text = await extractTextFromPdfBytes(bytes);
         const parsed = parseTimetableText(text, defaultTargetPercent);
         if (parsed.length > 0) {
           importState.drafts = parsed;
           importState.nextId = parsed.length + 1;
-          importState.statusMessage = `Extracted ${parsed.length} subjects from PDF (${file.name}). Review & edit below.`;
+          importState.previewTab = 'grid';
+          importState.statusMessage = `Extracted ${parsed.length} subjects from PDF (${file.name}).`;
         } else {
-          importState.statusMessage =
-            'PDF loaded (scanned/image PDF). Paste schedule text above or add subjects manually below.';
+          importState.statusMessage = 'Scanned PDF detected — tap "AI Key" above to extract automatically with Gemini AI, or paste text below.';
         }
       } else {
-        const reader = new FileReader();
-        await new Promise((resolve) => {
-          reader.onload = () => {
-            importState.previewImageUrl = reader.result;
-            resolve();
-          };
-          reader.readAsDataURL(file);
-        });
-        importState.statusMessage = `Timetable photo "${file.name}" attached! Enter subjects below while viewing it.`;
+        importState.previewImageUrl = `data:${importState.lastFileMime};base64,${importState.lastFileBase64}`;
+        if (importState.apiKey) {
+          await runAiOnAttached();
+          return;
+        }
+        importState.showAiBox = true;
+        importState.statusMessage = `Photo attached! Paste a free Gemini API key above to auto-arrange with AI, or enter rows below.`;
       }
     } catch {
-      importState.statusMessage = 'Could not auto-read file; paste schedule text or add subjects manually below.';
+      importState.statusMessage = 'Could not auto-read file; try AI Key or manual entry.';
     }
     importState.isProcessing = false;
     rerender();
@@ -4026,12 +4411,28 @@ function renderTimetableImportView(
       hasPractical: false,
       scheduleDays: [1, 3, 5],
       practicalDays: [],
+      timetableSlots: [],
       targetPercent: defaultTargetPercent,
       colorHex: SubjectColorPalette[id % SubjectColorPalette.length],
       selected: true,
     });
+    importState.previewTab = 'subjects';
     rerender();
   };
+
+  container.querySelectorAll('#impPreviewSeg button').forEach((b) => {
+    b.onclick = () => {
+      importState.previewTab = b.dataset.ptab;
+      rerender();
+    };
+  });
+
+  container.querySelectorAll('#impGridDays button').forEach((b) => {
+    b.onclick = () => {
+      importState.gridDay = Number(b.dataset.gday);
+      rerender();
+    };
+  });
 
   container.querySelectorAll('[data-draft-idx]').forEach((card) => {
     const idx = Number(card.dataset.draftIdx);
@@ -4101,7 +4502,7 @@ function renderTimetableImportView(
         modalRoot,
         `
         <h2 class="h2">Replace Existing Subjects?</h2>
-        <p class="muted" style="margin:0">This will delete all current subjects and their attendance logs before importing ${selectedCount} new subject(s).</p>
+        <p class="muted" style="margin:0">This deletes all current subjects and logs before importing ${selectedCount} subject(s).</p>
         <div class="grid-2">
           <button type="button" class="btn btn-ghost" id="rCancel">Cancel</button>
           <button type="button" class="btn btn-danger" id="rConfirm">Replace All</button>
@@ -4122,6 +4523,128 @@ function renderTimetableImportView(
 }
 
 
+// --- js/ui/weeklyTimetableView.js ---
+function renderWeeklyTimetableView(
+  container,
+  state,
+  timetableState,
+  { onBack, onOpenImport, onOpenSubject, onLogSlot }
+) {
+  const activeSubjects = state.activeSummaries.map((s) => s.subject);
+  if (timetableState.selectedDay == null) {
+    const todayDow = dayOfWeekMon1ToSun7(todayIso());
+    timetableState.selectedDay = todayDow >= 1 && todayDow <= 6 ? todayDow : 1;
+  }
+  const day = timetableState.selectedDay;
+
+  const rows = [];
+  for (const sub of activeSubjects) {
+    const slots = (sub.timetableSlots || []).filter((sl) => sl.dayOfWeek === day);
+    if (slots.length) {
+      slots.forEach((sl) =>
+        rows.push({
+          subject: sub,
+          classType: sl.classType || ClassType.THEORY.code,
+          timeRange: sl.timeRange || 'Scheduled',
+        })
+      );
+    } else {
+      if (sub.hasTheory && sub.scheduleDays.includes(day)) {
+        rows.push({ subject: sub, classType: ClassType.THEORY.code, timeRange: 'Theory' });
+      }
+      if (sub.hasPractical && (sub.practicalDays || sub.scheduleDays).includes(day)) {
+        rows.push({ subject: sub, classType: ClassType.PRACTICAL.code, timeRange: 'Practical / Lab' });
+      }
+    }
+  }
+  rows.sort((a, b) => a.timeRange.localeCompare(b.timeRange) || a.subject.code.localeCompare(b.subject.code));
+
+  const rerender = () =>
+    renderWeeklyTimetableView(container, state, timetableState, {
+      onBack,
+      onOpenImport,
+      onOpenSubject,
+      onLogSlot,
+    });
+
+  container.innerHTML = `
+    <div class="row-between">
+      <div class="row flex-1">
+        <button type="button" class="icon-btn" id="wtBack" aria-label="Back">${icon('back', 20)}</button>
+        <div class="col flex-1" style="gap:1px">
+          <h1 class="h2">Weekly Timetable</h1>
+          <span class="micro">Mon – Sat class & lab schedule</span>
+        </div>
+      </div>
+      <button type="button" class="btn btn-outline btn-sm" id="wtImport">${icon('upload', 15)} Import</button>
+    </div>
+
+    <div class="chip-scroll" id="wtDays">
+      ${[1, 2, 3, 4, 5, 6]
+        .map((d) => {
+          const count = activeSubjects.filter(
+            (sub) =>
+              (sub.hasTheory && sub.scheduleDays.includes(d)) ||
+              (sub.hasPractical && (sub.practicalDays || sub.scheduleDays).includes(d)) ||
+              (sub.timetableSlots || []).some((sl) => sl.dayOfWeek === d)
+          ).length;
+          return `<button type="button" class="chip ${day === d ? 'active' : ''}" data-day="${d}">${shortWeekdayLabel(d)} (${count})</button>`;
+        })
+        .join('')}
+    </div>
+
+    ${
+      !rows.length
+        ? `<div class="card col" style="align-items:center;text-align:center;padding:24px;gap:10px">
+            <span style="color:var(--primary)">${icon('timetable', 28)}</span>
+            <div class="h3">${activeSubjects.length ? `No classes on ${shortWeekdayLabel(day)}` : 'No timetable imported yet'}</div>
+            <div class="muted">${activeSubjects.length ? 'Assign subjects to this day or pick another weekday.' : 'Scan a timetable photo/PDF or add your subjects.'}</div>
+            ${!activeSubjects.length ? `<button type="button" class="btn btn-primary btn-sm" id="wtEmptyImp">Import Timetable</button>` : ''}
+          </div>`
+        : rows
+            .map(
+              (r) => `
+              <div class="card clickable row-between" data-wt-subj="${r.subject.id}" style="padding:14px">
+                <div class="row flex-1">
+                  <span style="width:4px;height:40px;border-radius:4px;background:${r.subject.colorHex};flex-shrink:0"></span>
+                  <div class="col flex-1" style="gap:3px">
+                    <div class="row" style="gap:6px;flex-wrap:wrap">
+                      <span class="pill" style="background:${r.subject.colorHex}1F;color:${r.subject.colorHex}">${escapeHtml(r.subject.code)}</span>
+                      <span class="pill" style="background:var(--mint-soft);color:var(--mint-on-soft)">${r.classType === 'practical' ? 'Practical' : 'Theory'}</span>
+                      <span class="micro" style="color:var(--primary);font-weight:700">${escapeHtml(r.timeRange)}</span>
+                    </div>
+                    <div class="h3">${escapeHtml(r.subject.name)}</div>
+                    ${r.subject.instructor ? `<div class="micro">Faculty: ${escapeHtml(r.subject.instructor)}</div>` : ''}
+                  </div>
+                </div>
+                <button type="button" class="btn btn-outline btn-sm" data-wt-log="${r.subject.id}" data-wt-type="${r.classType}">Log</button>
+              </div>`
+            )
+            .join('')
+    }
+  `;
+
+  container.querySelector('#wtBack').onclick = onBack;
+  container.querySelector('#wtImport').onclick = onOpenImport;
+  container.querySelector('#wtEmptyImp')?.addEventListener('click', onOpenImport);
+  container.querySelectorAll('#wtDays button').forEach((b) => {
+    b.onclick = () => {
+      timetableState.selectedDay = Number(b.dataset.day);
+      rerender();
+    };
+  });
+  container.querySelectorAll('[data-wt-subj]').forEach((el) => {
+    el.onclick = () => onOpenSubject(Number(el.dataset.wtSubj));
+  });
+  container.querySelectorAll('[data-wt-log]').forEach((b) => {
+    b.onclick = (e) => {
+      e.stopPropagation();
+      onLogSlot(Number(b.dataset.wtLog), b.dataset.wtType);
+    };
+  });
+}
+
+
 // --- js/ui/profileView.js ---
 function renderProfileView(
   container,
@@ -4132,6 +4655,8 @@ function renderProfileView(
     onUpdateProfile,
     onChangePassword,
     onOpenImport,
+    onOpenWeeklyTimetable,
+    onCheckForUpdate,
     onSyncHolidays,
     onSaveCsv,
     onShareCsv,
@@ -4169,9 +4694,12 @@ function renderProfileView(
     </div>
 
     <div class="card col" style="gap:8px">
-      <div class="h3">Timetable Import</div>
-      <div class="muted">Upload a timetable PDF/image, paste schedule text, or add your subjects manually.</div>
-      <button type="button" class="btn btn-primary btn-block" id="pImportBtn">${icon('upload', 16)} Import Timetable (PDF / Image / Text)</button>
+      <div class="h3">Timetable & Schedule</div>
+      <div class="muted">Scan a timetable PDF/photo with AI, paste schedule text, or inspect your weekly Mon–Sat grid.</div>
+      <div class="grid-2">
+        <button type="button" class="btn btn-primary btn-sm" id="pImportBtn">${icon('upload', 15)} Import</button>
+        <button type="button" class="btn btn-outline btn-sm" id="pWeeklyBtn">${icon('timetable', 15)} Weekly Grid</button>
+      </div>
     </div>
 
     <div class="card col" style="gap:10px">
@@ -4242,13 +4770,22 @@ function renderProfileView(
     </div>
 
     <div class="card card-primary-soft col" style="gap:8px">
-      <div class="h3">About & Developer</div>
-      <div class="micro">CampusPulse v2.1.0 · Universal Student Edition</div>
+      <div class="row-between">
+        <span class="h3">About & Developer</span>
+        <span class="micro" style="color:var(--primary);font-weight:700">v2.2.0</span>
+      </div>
+      <div class="micro">CampusPulse · Universal Student Edition</div>
       <div class="divider"></div>
       <div style="font-weight:700;font-size:15px">Premjit Choudhury</div>
       <div class="muted" style="line-height:1.45">Independent software developer building minimal, reliable mobile & web apps that make everyday college life and attendance tracking effortless.</div>
-      <a href="mailto:pconline.in@gmail.com" class="btn btn-outline btn-sm btn-block" style="text-decoration:none">
-        ${icon('mail', 15)} pconline.in@gmail.com
+      <div class="grid-2">
+        <a href="mailto:pconline.in@gmail.com" class="btn btn-outline btn-sm" style="text-decoration:none">
+          ${icon('mail', 15)} Email Dev
+        </a>
+        <button type="button" class="btn btn-outline btn-sm" id="pUpdateBtn">${icon('refresh', 15)} Check Update</button>
+      </div>
+      <a href="https://github.com/premjitchoudhury8-art/campuspulse/releases/latest" target="_blank" rel="noopener" class="btn btn-primary btn-sm btn-block" style="text-decoration:none">
+        ${icon('download', 15)} Download Latest Android APK
       </a>
     </div>
 
@@ -4259,6 +4796,8 @@ function renderProfileView(
   `;
 
   container.querySelector('#pImportBtn').onclick = onOpenImport;
+  container.querySelector('#pWeeklyBtn').onclick = onOpenWeeklyTimetable;
+  container.querySelector('#pUpdateBtn').onclick = onCheckForUpdate;
   container.querySelector('#pSyncHolBtn').onclick = onSyncHolidays;
   container.querySelector('#pSaveCsv').onclick = onSaveCsv;
   container.querySelector('#pShareCsv').onclick = onShareCsv;
@@ -4391,7 +4930,9 @@ function renderProfileView(
 
 
 
+
 const THEME_KEY = 'campuspulse_theme_mode';
+const WEB_VERSION_CODE = 7;
 
 function applyTheme(mode) {
   const root = document.documentElement;
@@ -4438,9 +4979,11 @@ async function boot() {
     tab: 'dashboard', // 'dashboard' | 'subjects' | 'calendar' | 'profile'
     activeSubjectId: null,
     showingImport: false,
+    showingWeeklyTimetable: false,
     subjectsFilter: { subjectQuery: '', showArchivedSubjects: false },
     detailState: {},
     calState: {},
+    timetableState: {},
     importState: {},
   };
 
@@ -4480,12 +5023,49 @@ async function boot() {
       initialSubjectId: subjectId,
       initialClassType: classType,
       initialDate: date,
+      onRecordSwap: (swap) => store.recordClassSwap(swap),
       onSave: (payload) => {
         store.upsertAttendanceLog(payload);
         store.showToast(payload.logId ? 'Attendance updated' : 'Attendance logged');
       },
       onDelete: (logId) => store.deleteAttendanceLog(logId),
     });
+  };
+
+  const checkForUpdate = async ({ silent = false } = {}) => {
+    try {
+      const res = await fetch(`./version.json?ts=${Date.now()}`);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const info = await res.json();
+      if (Number(info.latestVersionCode) > WEB_VERSION_CODE) {
+        openModal(
+          modalRoot,
+          `
+          <h2 class="h2">Update Available · v${escapeHtml(info.latestVersionName)}</h2>
+          <p class="muted" style="margin:0">${escapeHtml(info.releaseNotes || 'Improvements and fixes available.')}</p>
+          <div class="grid-2">
+            <button type="button" class="btn btn-ghost" id="updLater">Later</button>
+            <button type="button" class="btn btn-primary" id="updRefresh">Refresh Web App</button>
+          </div>
+          ${info.apkUrl ? `<a href="${escapeHtml(info.apkUrl)}" target="_blank" rel="noopener" class="btn btn-outline btn-block" style="text-decoration:none">Download Android APK</a>` : ''}
+        `,
+          (sheet, close) => {
+            sheet.querySelector('#updLater').onclick = close;
+            sheet.querySelector('#updRefresh').onclick = async () => {
+              if ('serviceWorker' in navigator) {
+                const regs = await navigator.serviceWorker.getRegistrations();
+                await Promise.all(regs.map((r) => r.update()));
+              }
+              window.location.reload();
+            };
+          }
+        );
+      } else if (!silent) {
+        store.showToast(`You are on latest v2.2.0`);
+      }
+    } catch {
+      if (!silent) store.showToast('Unable to check updates');
+    }
   };
 
   const renderApp = (state) => {
@@ -4496,6 +5076,7 @@ async function boot() {
     if (!state.user) {
       navState.activeSubjectId = null;
       navState.showingImport = false;
+      navState.showingWeeklyTimetable = false;
       renderLoginView(appRoot, { store, state });
       return;
     }
@@ -4508,7 +5089,7 @@ async function boot() {
       navState.activeSubjectId = null;
     }
 
-    const showBottomNav = !navState.showingImport && !detailSummary;
+    const showBottomNav = !navState.showingImport && !navState.showingWeeklyTimetable && !detailSummary;
 
     appRoot.innerHTML = `
       <div class="app-shell">
@@ -4533,10 +5114,33 @@ async function boot() {
         navState.tab = btn.dataset.tab;
         navState.activeSubjectId = null;
         navState.showingImport = false;
+        navState.showingWeeklyTimetable = false;
         renderApp(store.getViewState());
         window.scrollTo({ top: 0, behavior: 'instant' });
       };
     });
+
+    if (navState.showingWeeklyTimetable) {
+      renderWeeklyTimetableView(mount, state, navState.timetableState, {
+        onBack: () => {
+          navState.showingWeeklyTimetable = false;
+          renderApp(store.getViewState());
+        },
+        onOpenImport: () => {
+          navState.showingWeeklyTimetable = false;
+          navState.showingImport = true;
+          renderApp(store.getViewState());
+        },
+        onOpenSubject: (id) => {
+          navState.showingWeeklyTimetable = false;
+          navState.activeSubjectId = id;
+          navState.detailState = {};
+          renderApp(store.getViewState());
+        },
+        onLogSlot: (subjectId, classType) => openLogEditor({ subjectId, classType }),
+      });
+      return;
+    }
 
     if (navState.showingImport) {
       renderTimetableImportView(mount, modalRoot, state.user.defaultTargetPercent, navState.importState, {
@@ -4598,6 +5202,10 @@ async function boot() {
           navState.showingImport = true;
           renderApp(store.getViewState());
         },
+        onOpenWeeklyTimetable: () => {
+          navState.showingWeeklyTimetable = true;
+          renderApp(store.getViewState());
+        },
         onOpenSubject: (id) => {
           navState.activeSubjectId = id;
           navState.detailState = {};
@@ -4645,6 +5253,11 @@ async function boot() {
           navState.showingImport = true;
           renderApp(store.getViewState());
         },
+        onOpenWeeklyTimetable: () => {
+          navState.showingWeeklyTimetable = true;
+          renderApp(store.getViewState());
+        },
+        onCheckForUpdate: () => checkForUpdate({ silent: false }),
         onSyncHolidays: () => store.syncHolidays({ silent: false }),
         onSaveCsv: () => {
           const csv = store.buildCsvExport();
@@ -4683,6 +5296,9 @@ async function boot() {
 
   store.subscribe(renderApp);
   await store.init();
+  if (typeof window !== 'undefined' && location.protocol?.startsWith('http')) {
+    checkForUpdate({ silent: true });
+  }
 
   setTimeout(() => {
     if (splash) {

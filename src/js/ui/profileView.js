@@ -11,6 +11,8 @@ export function renderProfileView(
     onUpdateProfile,
     onChangePassword,
     onOpenImport,
+    onOpenWeeklyTimetable,
+    onCheckForUpdate,
     onSyncHolidays,
     onSaveCsv,
     onShareCsv,
@@ -48,9 +50,12 @@ export function renderProfileView(
     </div>
 
     <div class="card col" style="gap:8px">
-      <div class="h3">Timetable Import</div>
-      <div class="muted">Upload a timetable PDF/image, paste schedule text, or add your subjects manually.</div>
-      <button type="button" class="btn btn-primary btn-block" id="pImportBtn">${icon('upload', 16)} Import Timetable (PDF / Image / Text)</button>
+      <div class="h3">Timetable & Schedule</div>
+      <div class="muted">Scan a timetable PDF/photo with AI, paste schedule text, or inspect your weekly Mon–Sat grid.</div>
+      <div class="grid-2">
+        <button type="button" class="btn btn-primary btn-sm" id="pImportBtn">${icon('upload', 15)} Import</button>
+        <button type="button" class="btn btn-outline btn-sm" id="pWeeklyBtn">${icon('timetable', 15)} Weekly Grid</button>
+      </div>
     </div>
 
     <div class="card col" style="gap:10px">
@@ -121,13 +126,22 @@ export function renderProfileView(
     </div>
 
     <div class="card card-primary-soft col" style="gap:8px">
-      <div class="h3">About & Developer</div>
-      <div class="micro">CampusPulse v2.1.0 · Universal Student Edition</div>
+      <div class="row-between">
+        <span class="h3">About & Developer</span>
+        <span class="micro" style="color:var(--primary);font-weight:700">v2.2.0</span>
+      </div>
+      <div class="micro">CampusPulse · Universal Student Edition</div>
       <div class="divider"></div>
       <div style="font-weight:700;font-size:15px">Premjit Choudhury</div>
       <div class="muted" style="line-height:1.45">Independent software developer building minimal, reliable mobile & web apps that make everyday college life and attendance tracking effortless.</div>
-      <a href="mailto:pconline.in@gmail.com" class="btn btn-outline btn-sm btn-block" style="text-decoration:none">
-        ${icon('mail', 15)} pconline.in@gmail.com
+      <div class="grid-2">
+        <a href="mailto:pconline.in@gmail.com" class="btn btn-outline btn-sm" style="text-decoration:none">
+          ${icon('mail', 15)} Email Dev
+        </a>
+        <button type="button" class="btn btn-outline btn-sm" id="pUpdateBtn">${icon('refresh', 15)} Check Update</button>
+      </div>
+      <a href="https://github.com/premjitchoudhury8-art/campuspulse/releases/latest" target="_blank" rel="noopener" class="btn btn-primary btn-sm btn-block" style="text-decoration:none">
+        ${icon('download', 15)} Download Latest Android APK
       </a>
     </div>
 
@@ -138,6 +152,8 @@ export function renderProfileView(
   `;
 
   container.querySelector('#pImportBtn').onclick = onOpenImport;
+  container.querySelector('#pWeeklyBtn').onclick = onOpenWeeklyTimetable;
+  container.querySelector('#pUpdateBtn').onclick = onCheckForUpdate;
   container.querySelector('#pSyncHolBtn').onclick = onSyncHolidays;
   container.querySelector('#pSaveCsv').onclick = onSaveCsv;
   container.querySelector('#pShareCsv').onclick = onShareCsv;

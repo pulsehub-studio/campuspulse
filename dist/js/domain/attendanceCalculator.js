@@ -7,7 +7,13 @@ export function normalizeTargetPercent(targetPercent) {
   return Math.round(clamped * 100) / 100;
 }
 
-export function calculateMetrics(logs, targetPercent = 80.0, filterType = null) {
+export function calculateMetrics(
+  logs,
+  targetPercent = 75.0,
+  filterType = null,
+  baselineAttended = 0,
+  baselineConducted = 0
+) {
   const target = normalizeTargetPercent(targetPercent);
   const filterCode = typeof filterType === 'string' ? filterType : filterType?.code || null;
   const filtered = filterCode ? logs.filter((l) => l.classType === filterCode) : logs;
@@ -40,8 +46,10 @@ export function calculateMetrics(logs, targetPercent = 80.0, filterType = null) 
     }
   }
 
-  const attended = presentCount + extraClassCount;
-  const conducted = presentCount + extraClassCount + absentCount;
+  const safeBaseCond = Math.max(0, Number(baselineConducted) || 0);
+  const safeBaseAtt = Math.max(0, Math.min(safeBaseCond, Number(baselineAttended) || 0));
+  const attended = safeBaseAtt + presentCount + extraClassCount;
+  const conducted = safeBaseCond + presentCount + extraClassCount + absentCount;
 
   const isPractical = filterCode === ClassType.PRACTICAL.code;
   const singularUnit = isPractical ? 'practical' : 'class';
@@ -50,8 +58,8 @@ export function calculateMetrics(logs, targetPercent = 80.0, filterType = null) 
   const projection = projectTargetMetrics(attended, conducted, target, singularUnit, pluralUnit);
   return {
     ...projection,
-    presentCount,
-    absentCount,
+    presentCount: presentCount + safeBaseAtt,
+    absentCount: absentCount + (safeBaseCond - safeBaseAtt),
     cancelledCount,
     replacedCount,
     extraClassCount,

@@ -3,6 +3,7 @@ import {
   AttendanceStatus,
   ClassType,
   HolidayKind,
+  QUICK_DAILY_STATUSES,
   SubjectColorPalette,
   statusesForClassType,
 } from '../domain/models.js';
@@ -58,21 +59,18 @@ export function renderBarFill(percentage, color) {
 }
 
 export function renderQuickButtons({ subjectId, classType, currentStatus }) {
-  const options = statusesForClassType(classType);
   return `
     <div class="quick-row">
-      ${options
-        .map((st) => {
-          const selected = currentStatus === st.code;
-          return `<button type="button" class="quick-btn ${selected ? 'selected' : ''}"
-            data-action="quick-mark"
-            data-subject-id="${subjectId}"
-            data-class-type="${classType}"
-            data-status="${st.code}"
-            title="${escapeHtml(st.label)}"
-            style="${selected ? `background:${st.color}` : ''}">${st.shortCode}</button>`;
-        })
-        .join('')}
+      ${QUICK_DAILY_STATUSES.map((st) => {
+        const selected = currentStatus === st.code;
+        const txt = st.code === 'present' ? 'P · Present' : st.code === 'absent' ? 'A · Absent' : 'Off · Cancel';
+        return `<button type="button" class="quick-btn ${selected ? 'selected' : ''}"
+          data-action="quick-mark"
+          data-subject-id="${subjectId}"
+          data-class-type="${classType}"
+          data-status="${st.code}"
+          style="${selected ? `background:${st.color}` : ''}">${txt}</button>`;
+      }).join('')}
     </div>
   `;
 }
@@ -138,6 +136,25 @@ export function openSubjectModal(modalRoot, { initial = null, defaultTarget = 75
           : ''
       }
       <div class="field">
+        <label>Prior Attendance Before App (Optional)</label>
+        ${
+          hasTheoryChecked
+            ? `<div class="grid-2" style="margin-bottom:6px">
+                <input id="fBaseThAtt" class="input" type="number" min="0" placeholder="TH Attended" value="${sheet ? sheet.querySelector('#fBaseThAtt')?.value || '' : initial?.baselineTheoryAttended || ''}"/>
+                <input id="fBaseThCond" class="input" type="number" min="0" placeholder="TH Conducted" value="${sheet ? sheet.querySelector('#fBaseThCond')?.value || '' : initial?.baselineTheoryConducted || ''}"/>
+              </div>`
+            : ''
+        }
+        ${
+          hasPracticalChecked
+            ? `<div class="grid-2">
+                <input id="fBasePrAtt" class="input" type="number" min="0" placeholder="PR Attended" value="${sheet ? sheet.querySelector('#fBasePrAtt')?.value || '' : initial?.baselinePracticalAttended || ''}"/>
+                <input id="fBasePrCond" class="input" type="number" min="0" placeholder="PR Conducted" value="${sheet ? sheet.querySelector('#fBasePrCond')?.value || '' : initial?.baselinePracticalConducted || ''}"/>
+              </div>`
+            : ''
+        }
+      </div>
+      <div class="field">
         <label>Accent Color</label>
         <div class="row" style="gap:10px" id="fColors">
           ${SubjectColorPalette.map(
@@ -195,6 +212,15 @@ export function openSubjectModal(modalRoot, { initial = null, defaultTarget = 75
       }
       const hasTheory = sheet.querySelector('#fTheory').checked;
       const hasPractical = sheet.querySelector('#fPractical').checked;
+      const bThAtt = Number(sheet.querySelector('#fBaseThAtt')?.value) || 0;
+      const bThCond = Number(sheet.querySelector('#fBaseThCond')?.value) || 0;
+      const bPrAtt = Number(sheet.querySelector('#fBasePrAtt')?.value) || 0;
+      const bPrCond = Number(sheet.querySelector('#fBasePrCond')?.value) || 0;
+      if ((bThAtt > bThCond && bThCond > 0) || (bThAtt > 0 && bThCond === 0) ||
+          (bPrAtt > bPrCond && bPrCond > 0) || (bPrAtt > 0 && bPrCond === 0)) {
+        sheet.querySelector('#fErr').textContent = 'Prior attended cannot exceed conducted sessions.';
+        return;
+      }
       onSave({
         subjectId: initial?.id ?? null,
         code,
@@ -206,6 +232,10 @@ export function openSubjectModal(modalRoot, { initial = null, defaultTarget = 75
         hasPractical,
         scheduleDays: hasTheory ? Array.from(days).sort((a, b) => a - b) : [],
         practicalDays: hasPractical ? Array.from(prDays).sort((a, b) => a - b) : [],
+        baselineTheoryAttended: bThAtt,
+        baselineTheoryConducted: bThCond,
+        baselinePracticalAttended: bPrAtt,
+        baselinePracticalConducted: bPrCond,
       });
       close();
     };
@@ -214,7 +244,7 @@ export function openSubjectModal(modalRoot, { initial = null, defaultTarget = 75
   openModal(modalRoot, '', (sheet, close) => renderModal(sheet, close));
 }
 
-export function openLogModal(modalRoot, { subjects, initialLog = null, initialSubjectId = null, initialClassType = null, initialDate = todayIso(), onSave, onDelete }) {
+export function openLogModal(modalRoot, { subjects, initialLog = null, initialSubjectId = null, initialClassType = null, initialDate = todayIso(), onSave, onRecordSwap, onDelete }) {
   if (!subjects.length) return;
   let subjectId = initialLog?.subjectId ?? initialSubjectId ?? subjects[0].id;
   const pickDefaultClassType = (sid) => {
@@ -226,6 +256,7 @@ export function openLogModal(modalRoot, { subjects, initialLog = null, initialSu
   let classType = initialLog?.classType ?? initialClassType ?? pickDefaultClassType(subjectId);
   let status = initialLog?.status ?? AttendanceStatus.PRESENT.code;
   let date = initialLog?.date ?? initialDate;
+  let replacingSubjectId = subjects.find((s) => s.id !== subjectId)?.id ?? null;
 
   const renderInner = (sheet, close) => {
     const selectedSubject = subjects.find((s) => s.id === subjectId) || subjects[0];
@@ -239,10 +270,14 @@ export function openLogModal(modalRoot, { subjects, initialLog = null, initialSu
     if (!allowedStatuses.some((x) => x.code === status)) {
       status = AttendanceStatus.PRESENT.code;
     }
+    const otherSubjects = subjects.filter((s) => s.id !== subjectId);
+    if (replacingSubjectId === subjectId || !otherSubjects.some((s) => s.id === replacingSubjectId)) {
+      replacingSubjectId = otherSubjects[0]?.id ?? null;
+    }
 
     sheet.innerHTML = `
       <div class="row-between">
-        <h2 class="h2">${initialLog ? 'Edit Attendance Log' : 'Log Attendance'}</h2>
+        <h2 class="h2">${initialLog ? 'Edit Attendance Log' : 'Log Attendance / Swap'}</h2>
         <button type="button" class="icon-btn" id="mClose" style="transform:rotate(45deg)">${icon('plus', 18)}</button>
       </div>
       <div class="field">
@@ -263,7 +298,7 @@ export function openLogModal(modalRoot, { subjects, initialLog = null, initialSu
         </div>
       </div>
       <div class="field">
-        <label>Status (${classType === 'practical' ? 'Practical: P / A / C only' : 'Theory: P / A / C / R / E'})</label>
+        <label>Status</label>
         <div class="chip-wrap" id="lStatusWrap">
           ${allowedStatuses
             .map(
@@ -274,13 +309,23 @@ export function openLogModal(modalRoot, { subjects, initialLog = null, initialSu
             .join('')}
         </div>
       </div>
+      ${
+        status === AttendanceStatus.REPLACED.code && !initialLog && otherSubjects.length && onRecordSwap
+          ? `<div class="field">
+              <label>Replaced by which subject? (Auto-marks +1 attended for it)</label>
+              <select class="select" id="lReplaceSubj">
+                ${otherSubjects.map((s) => `<option value="${s.id}" ${s.id === replacingSubjectId ? 'selected' : ''}>${escapeHtml(s.code)} — ${escapeHtml(s.name)}</option>`).join('')}
+              </select>
+            </div>`
+          : ''
+      }
       <div class="field">
         <label>Note (optional)</label>
-        <input class="input" id="lNote" placeholder="e.g. Replaced by CAP / Extra session" value="${escapeHtml(initialLog?.note || '')}"/>
+        <input class="input" id="lNote" placeholder="Topic, lab batch, or remark" value="${escapeHtml(initialLog?.note || '')}"/>
       </div>
       <div class="row" style="gap:8px">
         ${initialLog ? `<button type="button" class="btn btn-danger-outline" id="lDelete">Delete</button>` : ''}
-        <button type="button" class="btn btn-primary flex-1" id="lSave">${initialLog ? 'Update Log' : 'Save Log'}</button>
+        <button type="button" class="btn btn-primary flex-1" id="lSave">${initialLog ? 'Update Log' : status === AttendanceStatus.REPLACED.code && otherSubjects.length && onRecordSwap ? 'Swap & Save Both' : 'Save Log'}</button>
       </div>
     `;
 
@@ -305,14 +350,29 @@ export function openLogModal(modalRoot, { subjects, initialLog = null, initialSu
         renderInner(sheet, close);
       };
     });
+    sheet.querySelector('#lReplaceSubj')?.addEventListener('change', (e) => {
+      replacingSubjectId = Number(e.target.value);
+    });
     sheet.querySelector('#lSave').onclick = () => {
+      const cleanDate = sheet.querySelector('#lDate').value || todayIso();
+      const cleanNote = sheet.querySelector('#lNote').value.trim();
+      if (status === AttendanceStatus.REPLACED.code && !initialLog && replacingSubjectId && onRecordSwap) {
+        onRecordSwap({
+          scheduledSubjectId: subjectId,
+          replacingSubjectId,
+          date: cleanDate,
+          note: cleanNote,
+        });
+        close();
+        return;
+      }
       onSave({
         logId: initialLog?.id ?? null,
         subjectId,
-        date: sheet.querySelector('#lDate').value || todayIso(),
+        date: cleanDate,
         classType,
         status,
-        note: sheet.querySelector('#lNote').value.trim(),
+        note: cleanNote,
       });
       close();
     };

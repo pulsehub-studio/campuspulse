@@ -1,7 +1,14 @@
+import { shortWeekdayLabel } from '../domain/dateUtils.js';
 import { SubjectColorPalette } from '../domain/models.js';
-import { extractTextFromPdfBytes, parseTimetableText } from '../domain/timetableImporter.js';
+import {
+  extractTextFromPdfBytes,
+  extractWithGeminiVision,
+  parseTimetableText,
+} from '../domain/timetableImporter.js';
 import { icon } from '../icons.js';
 import { escapeHtml, openModal } from './components.js';
+
+const AI_KEY_STORAGE = 'campuspulse_gemini_api_key';
 
 export function renderTimetableImportView(
   container,
@@ -21,6 +28,7 @@ export function renderTimetableImportView(
         hasPractical: false,
         scheduleDays: [1, 3, 5],
         practicalDays: [],
+        timetableSlots: [],
         targetPercent: defaultTargetPercent,
         colorHex: SubjectColorPalette[0],
         selected: true,
@@ -28,6 +36,12 @@ export function renderTimetableImportView(
     ];
     importState.nextId = 2;
     importState.pastedText = '';
+    importState.previewTab = 'subjects'; // 'subjects' | 'grid'
+    importState.gridDay = 1;
+    importState.showAiBox = false;
+    importState.apiKey = typeof window !== 'undefined' ? window.localStorage?.getItem(AI_KEY_STORAGE) || '' : '';
+    importState.lastFileBase64 = null;
+    importState.lastFileMime = null;
     importState.replaceExisting = false;
     importState.previewImageUrl = null;
     importState.statusMessage = '';
@@ -40,12 +54,43 @@ export function renderTimetableImportView(
   const rerender = () =>
     renderTimetableImportView(container, modalRoot, defaultTargetPercent, importState, { onBack, onImportDrafts });
 
+  const renderGridDayCards = () => {
+    const day = importState.gridDay || 1;
+    const dayDrafts = importState.drafts.filter(
+      (d) =>
+        d.selected &&
+        d.name.trim().length > 0 &&
+        (d.scheduleDays.includes(day) || (d.practicalDays || []).includes(day))
+    );
+    if (!dayDrafts.length) {
+      return `<div class="card muted" style="text-align:center">No classes scheduled on ${shortWeekdayLabel(day)}. Switch to "Edit Subjects" to adjust weekdays.</div>`;
+    }
+    return dayDrafts
+      .map((d) => {
+        const slotsToday = (d.timetableSlots || []).filter((s) => s.dayOfWeek === day);
+        const slotDesc = slotsToday.length
+          ? slotsToday.map((s) => [s.timeRange, s.classType === 'practical' ? 'Practical' : 'Theory'].filter(Boolean).join(' ')).join(' • ')
+          : [d.hasTheory && d.scheduleDays.includes(day) ? 'Theory' : '', d.hasPractical && (d.practicalDays || []).includes(day) ? 'Practical' : '']
+              .filter(Boolean)
+              .join(' • ');
+        return `
+          <div class="card row" style="padding:12px 14px;gap:10px">
+            <span class="pill" style="background:${d.colorHex}1F;color:${d.colorHex}">${escapeHtml(d.code || 'SUB')}</span>
+            <div class="col flex-1" style="gap:2px">
+              <div class="h3">${escapeHtml(d.name)}</div>
+              <div class="micro">${escapeHtml([slotDesc, d.instructor].filter(Boolean).join(' · '))}</div>
+            </div>
+          </div>`;
+      })
+      .join('');
+  };
+
   container.innerHTML = `
     <div class="row" style="gap:10px">
       <button type="button" class="icon-btn" id="impBack" aria-label="Back">${icon('back', 20)}</button>
       <div class="col flex-1" style="gap:1px">
         <h1 class="h2">Import Timetable</h1>
-        <span class="micro">Upload PDF / Image, paste schedule text, or add rows</span>
+        <span class="micro">Gemini AI + PDF Extractor + Weekly Mon–Sat Arrangement</span>
       </div>
     </div>
 
@@ -53,14 +98,33 @@ export function renderTimetableImportView(
       <div class="row" style="gap:10px">
         <span style="color:var(--primary)">${icon('upload', 20)}</span>
         <div class="col flex-1" style="gap:2px">
-          <span class="h3">Upload Timetable PDF or Photo</span>
-          <span class="micro">Selectable PDFs auto-extract subjects offline; photos stay pinned above the editor for easy reference.</span>
+          <span class="h3">Scan Timetable Photo or PDF</span>
+          <span class="micro">Selectable PDFs extract automatically; add a free Gemini API key to AI-scan any photo into a full Mon–Sat schedule.</span>
         </div>
       </div>
       <input type="file" id="ttFileInput" accept="application/pdf,image/*" hidden/>
-      <button type="button" class="btn btn-primary btn-block" id="ttChooseBtn" ${importState.isProcessing ? 'disabled' : ''}>
-        ${icon('upload', 16)} ${importState.isProcessing ? 'Reading Timetable...' : 'Choose PDF or Image'}
-      </button>
+      <div class="row" style="gap:8px">
+        <button type="button" class="btn btn-primary flex-1" id="ttChooseBtn" ${importState.isProcessing ? 'disabled' : ''}>
+          ${icon('upload', 16)} ${importState.isProcessing ? 'Scanning...' : 'Upload PDF / Photo'}
+        </button>
+        <button type="button" class="btn btn-outline" id="ttAiToggle">${importState.apiKey ? 'AI On' : 'AI Key'}</button>
+      </div>
+      ${
+        importState.showAiBox
+          ? `<div class="col" style="gap:8px;padding-top:4px">
+              <div class="field">
+                <label>Free Gemini API Key (Google AI Studio)</label>
+                <input id="ttApiKey" type="password" class="input" placeholder="AIza..." value="${escapeHtml(importState.apiKey || '')}"/>
+              </div>
+              <div class="micro">Stored locally on your device. Enables AI Vision reading of any timetable photo or scanned PDF.</div>
+              ${
+                importState.lastFileBase64 && importState.apiKey
+                  ? `<button type="button" class="btn btn-outline btn-sm btn-block" id="ttReScanAi" ${importState.isProcessing ? 'disabled' : ''}>Re-Scan Attached File with Gemini AI</button>`
+                  : ''
+              }
+            </div>`
+          : ''
+      }
       ${
         importState.statusMessage
           ? `<div class="micro" style="color:var(--primary);font-weight:600">${escapeHtml(importState.statusMessage)}</div>`
@@ -76,71 +140,91 @@ export function renderTimetableImportView(
     <div class="card col" style="gap:10px">
       <div class="row" style="gap:8px">
         <span style="color:var(--mint)">${icon('timetable', 18)}</span>
-        <span class="h3">Paste Timetable Text</span>
+        <span class="h3">Paste Schedule Text (Optional)</span>
       </div>
-      <span class="micro">Universal format support: e.g. "MON CS101 - Data Structures", "Calculus (Dr. Sen)", or "CS102 | Algorithms | Prof. Roy | Mon Wed | Theory, Lab"</span>
-      <textarea id="ttPasteArea" class="input" rows="3" placeholder="MON CS101 - Data Structures&#10;TUE Data Structures Lab (Dr. Rao)&#10;MA102 | Linear Algebra | Prof. Sen | Tue Thu | Theory">${escapeHtml(importState.pastedText || '')}</textarea>
-      <button type="button" class="btn btn-outline btn-block" id="ttParseBtn">Extract Subjects from Text</button>
+      <textarea id="ttPasteArea" class="input" rows="3" placeholder="MON 10:00-11:00 CS101 - Data Structures&#10;TUE CS101 Lab (Dr. Rao)&#10;MA102 | Linear Algebra | Prof. Sen | Tue Thu | Theory">${escapeHtml(importState.pastedText || '')}</textarea>
+      <button type="button" class="btn btn-outline btn-block" id="ttParseBtn">Extract & Arrange Timetable</button>
     </div>
 
     <div class="row-between">
-      <h2 class="h2">Subjects (${selectedCount} ready)</h2>
-      <button type="button" class="btn btn-outline btn-sm" id="addCustomDraftBtn">${icon('plus', 14)} Add Subject</button>
+      <h2 class="h2">Arranged (${selectedCount} ready)</h2>
+      <button type="button" class="btn btn-outline btn-sm" id="addCustomDraftBtn">${icon('plus', 14)} Add Row</button>
     </div>
 
-    ${importState.drafts
-      .map(
-        (d, idx) => `
-        <div class="card col" style="gap:10px" data-draft-idx="${idx}">
-          <div class="row-between">
-            <label class="check-row" style="font-weight:700">
-              <input type="checkbox" class="d-select" ${d.selected ? 'checked' : ''}/>
-              <span style="color:${d.colorHex}">${escapeHtml(d.code || `SUB ${idx + 1}`)}</span>
-            </label>
-            <button type="button" class="icon-btn d-remove" title="Remove" style="color:var(--red)">${icon('trash', 15)}</button>
-          </div>
-          <div class="grid-2">
-            <div class="field"><label>Code</label><input class="input d-code" placeholder="CS101" value="${escapeHtml(d.code)}"/></div>
-            <div class="field"><label>Faculty</label><input class="input d-inst" placeholder="Dr. Rao" value="${escapeHtml(d.instructor)}"/></div>
-          </div>
-          <div class="field"><label>Subject Name *</label><input class="input d-name" placeholder="Data Structures" value="${escapeHtml(d.name)}"/></div>
-          <div class="row" style="gap:16px">
-            <label class="check-row"><input type="checkbox" class="d-theory" ${d.hasTheory ? 'checked' : ''}/> Theory</label>
-            <label class="check-row"><input type="checkbox" class="d-practical" ${d.hasPractical ? 'checked' : ''}/> Practical / Lab</label>
-          </div>
-          ${
-            d.hasTheory
-              ? `<div class="field">
-                  <label>${d.hasPractical ? 'Theory Days' : 'Class Days'}</label>
-                  <div class="chip-wrap">
-                    ${dayNames
-                      .map(
-                        (dn, dIdx) =>
-                          `<button type="button" class="chip d-day ${d.scheduleDays.includes(dIdx + 1) ? 'active' : ''}" data-day="${dIdx + 1}">${dn}</button>`
-                      )
-                      .join('')}
-                  </div>
-                </div>`
-              : ''
-          }
-          ${
-            d.hasPractical
-              ? `<div class="field">
-                  <label>Practical / Lab Days</label>
-                  <div class="chip-wrap">
-                    ${dayNames
-                      .map(
-                        (dn, dIdx) =>
-                          `<button type="button" class="chip d-prday ${(d.practicalDays || []).includes(dIdx + 1) ? 'active' : ''}" data-day="${dIdx + 1}">${dn}</button>`
-                      )
-                      .join('')}
-                  </div>
-                </div>`
-              : ''
-          }
-        </div>`
-      )
-      .join('')}
+    <div class="segmented" id="impPreviewSeg">
+      <button type="button" data-ptab="subjects" class="${importState.previewTab === 'subjects' ? 'active' : ''}">Edit Subjects</button>
+      <button type="button" data-ptab="grid" class="${importState.previewTab === 'grid' ? 'active' : ''}">Mon–Sat Grid</button>
+    </div>
+
+    ${
+      importState.previewTab === 'grid'
+        ? `
+      <div class="chip-scroll" id="impGridDays">
+        ${[1, 2, 3, 4, 5, 6]
+          .map((d) => {
+            const count = importState.drafts.filter(
+              (dr) => dr.selected && dr.name.trim() && (dr.scheduleDays.includes(d) || (dr.practicalDays || []).includes(d))
+            ).length;
+            return `<button type="button" class="chip ${importState.gridDay === d ? 'active' : ''}" data-gday="${d}">${shortWeekdayLabel(d)} (${count})</button>`;
+          })
+          .join('')}
+      </div>
+      ${renderGridDayCards()}
+    `
+        : importState.drafts
+            .map(
+              (d, idx) => `
+              <div class="card col" style="gap:10px" data-draft-idx="${idx}">
+                <div class="row-between">
+                  <label class="check-row" style="font-weight:700">
+                    <input type="checkbox" class="d-select" ${d.selected ? 'checked' : ''}/>
+                    <span style="color:${d.colorHex}">${escapeHtml(d.code || `SUB ${idx + 1}`)}</span>
+                  </label>
+                  <button type="button" class="icon-btn d-remove" title="Remove" style="color:var(--red)">${icon('trash', 15)}</button>
+                </div>
+                <div class="grid-2">
+                  <div class="field"><label>Code</label><input class="input d-code" placeholder="CS101" value="${escapeHtml(d.code)}"/></div>
+                  <div class="field"><label>Faculty</label><input class="input d-inst" placeholder="Dr. Rao" value="${escapeHtml(d.instructor)}"/></div>
+                </div>
+                <div class="field"><label>Subject Name *</label><input class="input d-name" placeholder="Data Structures" value="${escapeHtml(d.name)}"/></div>
+                <div class="row" style="gap:16px">
+                  <label class="check-row"><input type="checkbox" class="d-theory" ${d.hasTheory ? 'checked' : ''}/> Theory</label>
+                  <label class="check-row"><input type="checkbox" class="d-practical" ${d.hasPractical ? 'checked' : ''}/> Practical / Lab</label>
+                </div>
+                ${
+                  d.hasTheory
+                    ? `<div class="field">
+                        <label>${d.hasPractical ? 'Theory Days' : 'Class Days'}</label>
+                        <div class="chip-wrap">
+                          ${dayNames
+                            .map(
+                              (dn, dIdx) =>
+                                `<button type="button" class="chip d-day ${d.scheduleDays.includes(dIdx + 1) ? 'active' : ''}" data-day="${dIdx + 1}">${dn}</button>`
+                            )
+                            .join('')}
+                        </div>
+                      </div>`
+                    : ''
+                }
+                ${
+                  d.hasPractical
+                    ? `<div class="field">
+                        <label>Practical / Lab Days</label>
+                        <div class="chip-wrap">
+                          ${dayNames
+                            .map(
+                              (dn, dIdx) =>
+                                `<button type="button" class="chip d-prday ${(d.practicalDays || []).includes(dIdx + 1) ? 'active' : ''}" data-day="${dIdx + 1}">${dn}</button>`
+                            )
+                            .join('')}
+                        </div>
+                      </div>`
+                    : ''
+                }
+              </div>`
+            )
+            .join('')
+    }
 
     <div class="card col" style="gap:12px">
       <label class="check-row">
@@ -148,27 +232,66 @@ export function renderTimetableImportView(
         <span>Replace existing subjects (deletes prior subjects & logs)</span>
       </label>
       <button type="button" class="btn btn-primary btn-block" id="ttImportSubmit" ${selectedCount === 0 ? 'disabled' : ''}>
-        ${icon('check', 16)} Import ${selectedCount} Subject${selectedCount === 1 ? '' : 's'}
+        ${icon('check', 16)} Save ${selectedCount} Subject${selectedCount === 1 ? '' : 's'} & Schedule
       </button>
     </div>
   `;
 
   container.querySelector('#impBack').onclick = onBack;
   container.querySelector('#ttChooseBtn').onclick = () => container.querySelector('#ttFileInput').click();
+  container.querySelector('#ttAiToggle').onclick = () => {
+    importState.showAiBox = !importState.showAiBox;
+    rerender();
+  };
+  container.querySelector('#ttApiKey')?.addEventListener('input', (e) => {
+    importState.apiKey = e.target.value.trim();
+    try {
+      window.localStorage?.setItem(AI_KEY_STORAGE, importState.apiKey);
+    } catch {
+      // ignore
+    }
+  });
 
+  const runAiOnAttached = async () => {
+    if (!importState.lastFileBase64 || !importState.apiKey) return;
+    importState.isProcessing = true;
+    importState.statusMessage = 'Running Gemini AI table extraction...';
+    rerender();
+    try {
+      const drafts = await extractWithGeminiVision(
+        importState.apiKey,
+        importState.lastFileMime || 'image/jpeg',
+        importState.lastFileBase64,
+        defaultTargetPercent
+      );
+      if (drafts.length > 0) {
+        importState.drafts = drafts;
+        importState.nextId = drafts.length + 1;
+        importState.previewTab = 'grid';
+        importState.statusMessage = `Gemini AI extracted ${drafts.length} subjects and arranged your Mon–Sat grid!`;
+      } else {
+        importState.statusMessage = 'AI returned 0 subjects — crop clearly to the timetable grid.';
+      }
+    } catch (err) {
+      importState.statusMessage = `Gemini AI error: ${err.message}`;
+    }
+    importState.isProcessing = false;
+    rerender();
+  };
+
+  container.querySelector('#ttReScanAi')?.addEventListener('click', runAiOnAttached);
   container.querySelector('#ttPasteArea').oninput = (e) => {
     importState.pastedText = e.target.value;
   };
-
   container.querySelector('#ttParseBtn').onclick = () => {
     const parsed = parseTimetableText(importState.pastedText || '', defaultTargetPercent);
     if (parsed.length > 0) {
       importState.drafts = parsed;
       importState.nextId = parsed.length + 1;
-      importState.statusMessage = `Extracted ${parsed.length} subjects from text. Review & import below.`;
+      importState.previewTab = 'grid';
+      importState.statusMessage = `Arranged ${parsed.length} subjects from text!`;
     } else {
-      importState.statusMessage =
-        'No matching pattern found — try "CODE - Subject", "Subject (Faculty)", or "CODE | Name | Faculty | Days | Type".';
+      importState.statusMessage = 'No matching pattern found — use CODE - Subject, Subject (Faculty), or pipe rows.';
     }
     rerender();
   };
@@ -177,36 +300,46 @@ export function renderTimetableImportView(
     const file = e.target.files?.[0];
     if (!file) return;
     importState.isProcessing = true;
-    importState.statusMessage = 'Reading file...';
+    importState.statusMessage = 'Reading timetable...';
     rerender();
 
     try {
+      const buf = await file.arrayBuffer();
+      const bytes = new Uint8Array(buf);
+      let b64 = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) {
+        b64 += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      }
+      importState.lastFileBase64 = btoa(b64);
+      importState.lastFileMime = file.type || (file.name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'image/jpeg');
+
       if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
         importState.previewImageUrl = null;
-        const buf = await file.arrayBuffer();
-        const text = await extractTextFromPdfBytes(new Uint8Array(buf));
+        if (importState.apiKey) {
+          await runAiOnAttached();
+          return;
+        }
+        const text = await extractTextFromPdfBytes(bytes);
         const parsed = parseTimetableText(text, defaultTargetPercent);
         if (parsed.length > 0) {
           importState.drafts = parsed;
           importState.nextId = parsed.length + 1;
-          importState.statusMessage = `Extracted ${parsed.length} subjects from PDF (${file.name}). Review & edit below.`;
+          importState.previewTab = 'grid';
+          importState.statusMessage = `Extracted ${parsed.length} subjects from PDF (${file.name}).`;
         } else {
-          importState.statusMessage =
-            'PDF loaded (scanned/image PDF). Paste schedule text above or add subjects manually below.';
+          importState.statusMessage = 'Scanned PDF detected — tap "AI Key" above to extract automatically with Gemini AI, or paste text below.';
         }
       } else {
-        const reader = new FileReader();
-        await new Promise((resolve) => {
-          reader.onload = () => {
-            importState.previewImageUrl = reader.result;
-            resolve();
-          };
-          reader.readAsDataURL(file);
-        });
-        importState.statusMessage = `Timetable photo "${file.name}" attached! Enter subjects below while viewing it.`;
+        importState.previewImageUrl = `data:${importState.lastFileMime};base64,${importState.lastFileBase64}`;
+        if (importState.apiKey) {
+          await runAiOnAttached();
+          return;
+        }
+        importState.showAiBox = true;
+        importState.statusMessage = `Photo attached! Paste a free Gemini API key above to auto-arrange with AI, or enter rows below.`;
       }
     } catch {
-      importState.statusMessage = 'Could not auto-read file; paste schedule text or add subjects manually below.';
+      importState.statusMessage = 'Could not auto-read file; try AI Key or manual entry.';
     }
     importState.isProcessing = false;
     rerender();
@@ -223,12 +356,28 @@ export function renderTimetableImportView(
       hasPractical: false,
       scheduleDays: [1, 3, 5],
       practicalDays: [],
+      timetableSlots: [],
       targetPercent: defaultTargetPercent,
       colorHex: SubjectColorPalette[id % SubjectColorPalette.length],
       selected: true,
     });
+    importState.previewTab = 'subjects';
     rerender();
   };
+
+  container.querySelectorAll('#impPreviewSeg button').forEach((b) => {
+    b.onclick = () => {
+      importState.previewTab = b.dataset.ptab;
+      rerender();
+    };
+  });
+
+  container.querySelectorAll('#impGridDays button').forEach((b) => {
+    b.onclick = () => {
+      importState.gridDay = Number(b.dataset.gday);
+      rerender();
+    };
+  });
 
   container.querySelectorAll('[data-draft-idx]').forEach((card) => {
     const idx = Number(card.dataset.draftIdx);
@@ -298,7 +447,7 @@ export function renderTimetableImportView(
         modalRoot,
         `
         <h2 class="h2">Replace Existing Subjects?</h2>
-        <p class="muted" style="margin:0">This will delete all current subjects and their attendance logs before importing ${selectedCount} new subject(s).</p>
+        <p class="muted" style="margin:0">This deletes all current subjects and logs before importing ${selectedCount} subject(s).</p>
         <div class="grid-2">
           <button type="button" class="btn btn-ghost" id="rCancel">Cancel</button>
           <button type="button" class="btn btn-danger" id="rConfirm">Replace All</button>

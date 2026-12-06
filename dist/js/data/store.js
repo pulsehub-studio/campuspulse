@@ -227,9 +227,14 @@ export class CampusStore {
 
     const summaries = subjects.map((subject) => {
       const subLogs = logsBySubject.get(subject.id) || [];
-      const theoryMetrics = calculateMetrics(subLogs, subject.targetPercent, ClassType.THEORY.code);
-      const practicalMetrics = calculateMetrics(subLogs, subject.targetPercent, ClassType.PRACTICAL.code);
-      const combinedMetrics = calculateMetrics(subLogs, subject.targetPercent, null);
+      const bThAtt = subject.baselineTheoryAttended || 0;
+      const bThCond = subject.baselineTheoryConducted || 0;
+      const bPrAtt = subject.baselinePracticalAttended || 0;
+      const bPrCond = subject.baselinePracticalConducted || 0;
+
+      const theoryMetrics = calculateMetrics(subLogs, subject.targetPercent, ClassType.THEORY.code, bThAtt, bThCond);
+      const practicalMetrics = calculateMetrics(subLogs, subject.targetPercent, ClassType.PRACTICAL.code, bPrAtt, bPrCond);
+      const combinedMetrics = calculateMetrics(subLogs, subject.targetPercent, null, bThAtt + bPrAtt, bThCond + bPrCond);
       const { currentStreak, longestStreak } = calculateStreak(subLogs);
       const hasAnyAlert =
         (subject.hasTheory && (theoryMetrics.statusBand.key === 'WARNING' || theoryMetrics.statusBand.key === 'CRITICAL')) ||
@@ -254,8 +259,13 @@ export class CampusStore {
     const activeLogs = logs.filter((l) => activeIds.has(l.subjectId));
     const defaultTarget = user?.defaultTargetPercent ?? 75.0;
 
-    const overallTheoryMetrics = calculateMetrics(activeLogs, defaultTarget, ClassType.THEORY.code);
-    const overallPracticalMetrics = calculateMetrics(activeLogs, defaultTarget, ClassType.PRACTICAL.code);
+    const baseThAtt = activeSummaries.reduce((acc, s) => acc + (s.subject.baselineTheoryAttended || 0), 0);
+    const baseThCond = activeSummaries.reduce((acc, s) => acc + (s.subject.baselineTheoryConducted || 0), 0);
+    const basePrAtt = activeSummaries.reduce((acc, s) => acc + (s.subject.baselinePracticalAttended || 0), 0);
+    const basePrCond = activeSummaries.reduce((acc, s) => acc + (s.subject.baselinePracticalConducted || 0), 0);
+
+    const overallTheoryMetrics = calculateMetrics(activeLogs, defaultTarget, ClassType.THEORY.code, baseThAtt, baseThCond);
+    const overallPracticalMetrics = calculateMetrics(activeLogs, defaultTarget, ClassType.PRACTICAL.code, basePrAtt, basePrCond);
     const overallMetrics = projectTargetMetrics(
       overallTheoryMetrics.attendedCount + overallPracticalMetrics.attendedCount,
       overallTheoryMetrics.conductedCount + overallPracticalMetrics.conductedCount,
@@ -402,6 +412,10 @@ export class CampusStore {
     hasPractical = false,
     scheduleDays = [1, 3, 5],
     practicalDays = [],
+    baselineTheoryAttended = 0,
+    baselineTheoryConducted = 0,
+    baselinePracticalAttended = 0,
+    baselinePracticalConducted = 0,
   }) {
     if (!this.state.user) return;
     const uid = this.state.user.id;
@@ -413,6 +427,10 @@ export class CampusStore {
     const cleanPr = hasPractical
       ? Array.from(new Set(prSource.filter((d) => d >= 1 && d <= 7))).sort((a, b) => a - b)
       : [];
+    const thCond = Math.max(0, Number(baselineTheoryConducted) || 0);
+    const thAtt = Math.max(0, Math.min(thCond, Number(baselineTheoryAttended) || 0));
+    const prCond = Math.max(0, Number(baselinePracticalConducted) || 0);
+    const prAtt = Math.max(0, Math.min(prCond, Number(baselinePracticalAttended) || 0));
 
     if (subjectId == null) {
       this.db.subjects.push({
@@ -427,6 +445,11 @@ export class CampusStore {
         hasPractical: Boolean(hasPractical),
         scheduleDays: cleanTh,
         practicalDays: cleanPr,
+        timetableSlots: [],
+        baselineTheoryAttended: safeTheory ? thAtt : 0,
+        baselineTheoryConducted: safeTheory ? thCond : 0,
+        baselinePracticalAttended: hasPractical ? prAtt : 0,
+        baselinePracticalConducted: hasPractical ? prCond : 0,
         isArchived: false,
         createdAt: nowIsoTimestamp(),
       });
@@ -443,11 +466,46 @@ export class CampusStore {
         s.hasPractical = Boolean(hasPractical);
         s.scheduleDays = cleanTh;
         s.practicalDays = cleanPr;
+        s.baselineTheoryAttended = safeTheory ? thAtt : 0;
+        s.baselineTheoryConducted = safeTheory ? thCond : 0;
+        s.baselinePracticalAttended = hasPractical ? prAtt : 0;
+        s.baselinePracticalConducted = hasPractical ? prCond : 0;
         this.showToast('Subject updated');
       }
     }
     this._saveDb();
     this._refreshCurrentUser();
+  }
+
+  recordClassSwap({ scheduledSubjectId, replacingSubjectId, date, note = '' }) {
+    if (!this.state.user) return;
+    const sched = this.db.subjects.find((s) => s.id === scheduledSubjectId);
+    const repl = this.db.subjects.find((s) => s.id === replacingSubjectId);
+    if (!sched || !repl) return;
+    const now = nowIsoTimestamp();
+    this.db.logs.push({
+      id: this._allocId(),
+      subjectId: scheduledSubjectId,
+      date,
+      classType: ClassType.THEORY.code,
+      status: AttendanceStatus.REPLACED.code,
+      note: note ? `Replaced by ${repl.code} · ${note}` : `Replaced by ${repl.code}`,
+      createdAt: now,
+      updatedAt: now,
+    });
+    this.db.logs.push({
+      id: this._allocId(),
+      subjectId: replacingSubjectId,
+      date,
+      classType: ClassType.THEORY.code,
+      status: AttendanceStatus.EXTRA_CLASS.code,
+      note: `Took slot of ${sched.code}`,
+      createdAt: now,
+      updatedAt: now,
+    });
+    this._saveDb();
+    this._refreshCurrentUser();
+    this.showToast(`${sched.code} swapped → ${repl.code} (+1 attended)`);
   }
 
   setSubjectArchived(subjectId, archived) {
@@ -632,6 +690,7 @@ export class CampusStore {
         existing.hasPractical = Boolean(d.hasPractical);
         existing.scheduleDays = thDays;
         existing.practicalDays = prDays;
+        existing.timetableSlots = Array.isArray(d.timetableSlots) ? d.timetableSlots : [];
       } else {
         const created = {
           id: this._allocId(),
@@ -645,6 +704,11 @@ export class CampusStore {
           hasPractical: Boolean(d.hasPractical),
           scheduleDays: thDays,
           practicalDays: prDays,
+          timetableSlots: Array.isArray(d.timetableSlots) ? d.timetableSlots : [],
+          baselineTheoryAttended: 0,
+          baselineTheoryConducted: 0,
+          baselinePracticalAttended: 0,
+          baselinePracticalConducted: 0,
           isArchived: false,
           createdAt: now,
         };

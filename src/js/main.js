@@ -15,8 +15,10 @@ import { renderProfileView } from './ui/profileView.js';
 import { renderSubjectDetailView } from './ui/subjectDetailView.js';
 import { renderSubjectsView } from './ui/subjectsView.js';
 import { renderTimetableImportView } from './ui/timetableImportView.js';
+import { renderWeeklyTimetableView } from './ui/weeklyTimetableView.js';
 
 const THEME_KEY = 'campuspulse_theme_mode';
+const WEB_VERSION_CODE = 7;
 
 function applyTheme(mode) {
   const root = document.documentElement;
@@ -63,9 +65,11 @@ async function boot() {
     tab: 'dashboard', // 'dashboard' | 'subjects' | 'calendar' | 'profile'
     activeSubjectId: null,
     showingImport: false,
+    showingWeeklyTimetable: false,
     subjectsFilter: { subjectQuery: '', showArchivedSubjects: false },
     detailState: {},
     calState: {},
+    timetableState: {},
     importState: {},
   };
 
@@ -105,12 +109,49 @@ async function boot() {
       initialSubjectId: subjectId,
       initialClassType: classType,
       initialDate: date,
+      onRecordSwap: (swap) => store.recordClassSwap(swap),
       onSave: (payload) => {
         store.upsertAttendanceLog(payload);
         store.showToast(payload.logId ? 'Attendance updated' : 'Attendance logged');
       },
       onDelete: (logId) => store.deleteAttendanceLog(logId),
     });
+  };
+
+  const checkForUpdate = async ({ silent = false } = {}) => {
+    try {
+      const res = await fetch(`./version.json?ts=${Date.now()}`);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const info = await res.json();
+      if (Number(info.latestVersionCode) > WEB_VERSION_CODE) {
+        openModal(
+          modalRoot,
+          `
+          <h2 class="h2">Update Available · v${escapeHtml(info.latestVersionName)}</h2>
+          <p class="muted" style="margin:0">${escapeHtml(info.releaseNotes || 'Improvements and fixes available.')}</p>
+          <div class="grid-2">
+            <button type="button" class="btn btn-ghost" id="updLater">Later</button>
+            <button type="button" class="btn btn-primary" id="updRefresh">Refresh Web App</button>
+          </div>
+          ${info.apkUrl ? `<a href="${escapeHtml(info.apkUrl)}" target="_blank" rel="noopener" class="btn btn-outline btn-block" style="text-decoration:none">Download Android APK</a>` : ''}
+        `,
+          (sheet, close) => {
+            sheet.querySelector('#updLater').onclick = close;
+            sheet.querySelector('#updRefresh').onclick = async () => {
+              if ('serviceWorker' in navigator) {
+                const regs = await navigator.serviceWorker.getRegistrations();
+                await Promise.all(regs.map((r) => r.update()));
+              }
+              window.location.reload();
+            };
+          }
+        );
+      } else if (!silent) {
+        store.showToast(`You are on latest v2.2.0`);
+      }
+    } catch {
+      if (!silent) store.showToast('Unable to check updates');
+    }
   };
 
   const renderApp = (state) => {
@@ -121,6 +162,7 @@ async function boot() {
     if (!state.user) {
       navState.activeSubjectId = null;
       navState.showingImport = false;
+      navState.showingWeeklyTimetable = false;
       renderLoginView(appRoot, { store, state });
       return;
     }
@@ -133,7 +175,7 @@ async function boot() {
       navState.activeSubjectId = null;
     }
 
-    const showBottomNav = !navState.showingImport && !detailSummary;
+    const showBottomNav = !navState.showingImport && !navState.showingWeeklyTimetable && !detailSummary;
 
     appRoot.innerHTML = `
       <div class="app-shell">
@@ -158,10 +200,33 @@ async function boot() {
         navState.tab = btn.dataset.tab;
         navState.activeSubjectId = null;
         navState.showingImport = false;
+        navState.showingWeeklyTimetable = false;
         renderApp(store.getViewState());
         window.scrollTo({ top: 0, behavior: 'instant' });
       };
     });
+
+    if (navState.showingWeeklyTimetable) {
+      renderWeeklyTimetableView(mount, state, navState.timetableState, {
+        onBack: () => {
+          navState.showingWeeklyTimetable = false;
+          renderApp(store.getViewState());
+        },
+        onOpenImport: () => {
+          navState.showingWeeklyTimetable = false;
+          navState.showingImport = true;
+          renderApp(store.getViewState());
+        },
+        onOpenSubject: (id) => {
+          navState.showingWeeklyTimetable = false;
+          navState.activeSubjectId = id;
+          navState.detailState = {};
+          renderApp(store.getViewState());
+        },
+        onLogSlot: (subjectId, classType) => openLogEditor({ subjectId, classType }),
+      });
+      return;
+    }
 
     if (navState.showingImport) {
       renderTimetableImportView(mount, modalRoot, state.user.defaultTargetPercent, navState.importState, {
@@ -223,6 +288,10 @@ async function boot() {
           navState.showingImport = true;
           renderApp(store.getViewState());
         },
+        onOpenWeeklyTimetable: () => {
+          navState.showingWeeklyTimetable = true;
+          renderApp(store.getViewState());
+        },
         onOpenSubject: (id) => {
           navState.activeSubjectId = id;
           navState.detailState = {};
@@ -270,6 +339,11 @@ async function boot() {
           navState.showingImport = true;
           renderApp(store.getViewState());
         },
+        onOpenWeeklyTimetable: () => {
+          navState.showingWeeklyTimetable = true;
+          renderApp(store.getViewState());
+        },
+        onCheckForUpdate: () => checkForUpdate({ silent: false }),
         onSyncHolidays: () => store.syncHolidays({ silent: false }),
         onSaveCsv: () => {
           const csv = store.buildCsvExport();
@@ -308,6 +382,9 @@ async function boot() {
 
   store.subscribe(renderApp);
   await store.init();
+  if (typeof window !== 'undefined' && location.protocol?.startsWith('http')) {
+    checkForUpdate({ silent: true });
+  }
 
   setTimeout(() => {
     if (splash) {
