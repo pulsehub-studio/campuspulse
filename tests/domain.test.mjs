@@ -18,7 +18,7 @@ import {
 import { buildAttendanceCsv, escapeCsv } from '../src/js/domain/exportUtils.js';
 import { isSunday, mergeHolidays, parseIcsHolidays, westernOdishaLocalHolidays } from '../src/js/domain/holidaySyncService.js';
 import { AttendanceStatus, ClassType, StatusBand, statusesForClassType } from '../src/js/domain/models.js';
-import { extractTextFromPdfBytes, parseTimetableText } from '../src/js/domain/timetableImporter.js';
+import { extractTextFromPdfBytes, parseOcrBlocks, parseTimetableText, syncSlotsWithDays } from '../src/js/domain/timetableImporter.js';
 import { CampusStore } from '../src/js/data/store.js';
 
 test('AttendanceCalculator: practical vs theory status restrictions', () => {
@@ -203,4 +203,60 @@ test('CampusStore: zero preloaded accounts/subjects, quickMark updates in place,
   // Baseline 4/5 + 1 extra attended = 5/6 = 83.33%
   assert.equal(maSummary.theoryMetrics.attendedCount, 5);
   assert.equal(maSummary.theoryMetrics.conductedCount, 6);
+
+  // Editing scheduleDays must reconcile timetableSlots automatically
+  store.upsertSubject({
+    subjectId: ma.id,
+    code: 'MA102',
+    name: 'Linear Algebra',
+    hasTheory: true,
+    hasPractical: false,
+    scheduleDays: [1, 5],
+  });
+  const updatedMa = store.getViewState().subjects.find((s) => s.id === ma.id);
+  assert.deepEqual(
+    updatedMa.timetableSlots.map((sl) => sl.dayOfWeek),
+    [1, 5]
+  );
+});
+
+test('TimetableImporter: skew-tolerant multi-semester photo OCR & batch filtering', () => {
+  const boxes = [
+    { text: 'THE PHARMACEUTICAL COLLEGE, BARPALI', left: 200, top: 5, right: 950, bottom: 25 },
+    { text: 'DAY', left: 10, top: 40, right: 60, bottom: 62 },
+    { text: 'Sem.', left: 70, top: 40, right: 125, bottom: 62 },
+    { text: '10.00 - 11.00', left: 160, top: 42, right: 300, bottom: 64 },
+    { text: '11.00 - 12.00', left: 340, top: 45, right: 480, bottom: 67 },
+    { text: '12.00 - 01.00', left: 520, top: 48, right: 660, bottom: 70 },
+    { text: '2.00 - 3.00', left: 720, top: 52, right: 850, bottom: 74 },
+    { text: '4.00 - 5.00', left: 1040, top: 58, right: 1170, bottom: 80 },
+
+    { text: '1st SEM', left: 70, top: 85, right: 130, bottom: 105 },
+    { text: 'HAP-I (TCS) Gr-A, BL-IV / PI&AC (SMD) Gr-B, BL-VIII', left: 160, top: 88, right: 660, bottom: 110 },
+    { text: 'MON', left: 10, top: 120, right: 60, bottom: 145 },
+    { text: '2nd SEM', left: 70, top: 120, right: 130, bottom: 142 },
+    { text: 'Patho (SNM)', left: 160, top: 122, right: 300, bottom: 144 },
+    { text: 'Org. ChemTutorial(SMD)', left: 520, top: 128, right: 660, bottom: 150 },
+    { text: 'Organic chem.I Gr-A (SMD) BL-VI / C.A.P Gr-B (SM) / SEMINAR-Gr C (TKB / SP)', left: 720, top: 134, right: 1170, bottom: 156 },
+    { text: '7th SEM', left: 70, top: 155, right: 130, bottom: 177 },
+    { text: 'Ind.Phcy-II (TKB)', left: 160, top: 157, right: 300, bottom: 179 },
+
+    { text: '1st SEM', left: 70, top: 195, right: 130, bottom: 215 },
+    { text: 'TUE', left: 10, top: 230, right: 60, bottom: 255 },
+    { text: '2nd SEM', left: 70, top: 230, right: 130, bottom: 252 },
+    { text: 'Org. Chem.I (SMD)', left: 340, top: 235, right: 480, bottom: 257 },
+  ];
+
+  const sem2GrA = parseOcrBlocks(boxes, 75, '2nd SEM', 'Gr-A');
+  assert.ok(!sem2GrA.some((d) => /Ind\.Phcy|SEMINAR|C\.A\.P|SP\)/i.test(d.name)));
+  const orgChem = sem2GrA.find((d) => /Chem/i.test(d.name));
+  assert.ok(orgChem && orgChem.hasTheory && orgChem.hasPractical);
+  assert.ok(orgChem.practicalDays.includes(1) && orgChem.scheduleDays.includes(2));
+
+  const sem1GrA = parseOcrBlocks(boxes, 75, '1st SEM', 'Gr-A');
+  assert.ok(sem1GrA.some((d) => /HAP/i.test(d.code) && d.practicalDays.includes(1)));
+  assert.ok(!sem1GrA.some((d) => /PI&AC/i.test(d.name)));
+
+  const synced = syncSlotsWithDays(orgChem.timetableSlots, true, [4], false, []);
+  assert.deepEqual(synced.map((s) => s.dayOfWeek), [4]);
 });

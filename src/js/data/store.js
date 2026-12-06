@@ -17,6 +17,7 @@ import {
   statusesForClassType,
 } from '../domain/models.js';
 import { generateSalt, hashPassword, verifyPassword } from '../domain/passwordHasher.js';
+import { syncSlotsWithDays } from '../domain/timetableImporter.js';
 
 const STORAGE_KEY = 'campuspulse_web_db_v3';
 const SESSION_KEY = 'campuspulse_web_session_v3';
@@ -445,7 +446,7 @@ export class CampusStore {
         hasPractical: Boolean(hasPractical),
         scheduleDays: cleanTh,
         practicalDays: cleanPr,
-        timetableSlots: [],
+        timetableSlots: syncSlotsWithDays([], safeTheory, cleanTh, Boolean(hasPractical), cleanPr),
         baselineTheoryAttended: safeTheory ? thAtt : 0,
         baselineTheoryConducted: safeTheory ? thCond : 0,
         baselinePracticalAttended: hasPractical ? prAtt : 0,
@@ -466,6 +467,7 @@ export class CampusStore {
         s.hasPractical = Boolean(hasPractical);
         s.scheduleDays = cleanTh;
         s.practicalDays = cleanPr;
+        s.timetableSlots = syncSlotsWithDays(s.timetableSlots || [], safeTheory, cleanTh, Boolean(hasPractical), cleanPr);
         s.baselineTheoryAttended = safeTheory ? thAtt : 0;
         s.baselineTheoryConducted = safeTheory ? thCond : 0;
         s.baselinePracticalAttended = hasPractical ? prAtt : 0;
@@ -666,12 +668,20 @@ export class CampusStore {
     }
 
     const now = nowIsoTimestamp();
-    const existingByCode = new Map(
-      this.db.subjects.filter((s) => s.userId === uid).map((s) => [s.code.toUpperCase(), s])
-    );
+    const existingByCode = new Map();
+    const existingByNormName = new Map();
+    this.db.subjects
+      .filter((s) => s.userId === uid)
+      .forEach((s) => {
+        existingByCode.set(s.code.toUpperCase(), s);
+        const normName = String(s.name || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+        if (normName) existingByNormName.set(normName, s);
+      });
     let count = 0;
     for (const d of selected) {
       const cleanCode = String(d.code || `SUB${count + 1}`).trim().toUpperCase();
+      const cleanName = String(d.name).trim();
+      const nameNorm = cleanName.toUpperCase().replace(/[^A-Z0-9]/g, '');
       const safeTheory = Boolean(d.hasTheory) || !d.hasPractical;
       const thDays = safeTheory
         ? Array.from(new Set((d.scheduleDays || []).filter((x) => x >= 1 && x <= 6))).sort((a, b) => a - b)
@@ -680,23 +690,27 @@ export class CampusStore {
       const prDays = d.hasPractical
         ? Array.from(new Set(prSrc.filter((x) => x >= 1 && x <= 6))).sort((a, b) => a - b)
         : [];
+      const syncedSlots = syncSlotsWithDays(d.timetableSlots || [], safeTheory, thDays, Boolean(d.hasPractical), prDays);
 
-      const existing = existingByCode.get(cleanCode);
+      const existing = existingByCode.get(cleanCode) || (nameNorm ? existingByNormName.get(nameNorm) : null);
       if (existing) {
-        existing.name = String(d.name).trim();
+        existing.code = cleanCode;
+        existing.name = cleanName;
         existing.instructor = String(d.instructor || '').trim();
         existing.targetPercent = normalizeTargetPercent(d.targetPercent ?? this.state.user.defaultTargetPercent);
         existing.hasTheory = safeTheory;
         existing.hasPractical = Boolean(d.hasPractical);
         existing.scheduleDays = thDays;
         existing.practicalDays = prDays;
-        existing.timetableSlots = Array.isArray(d.timetableSlots) ? d.timetableSlots : [];
+        existing.timetableSlots = syncedSlots;
+        existingByCode.set(cleanCode, existing);
+        if (nameNorm) existingByNormName.set(nameNorm, existing);
       } else {
         const created = {
           id: this._allocId(),
           userId: uid,
           code: cleanCode,
-          name: String(d.name).trim(),
+          name: cleanName,
           instructor: String(d.instructor || '').trim(),
           targetPercent: normalizeTargetPercent(d.targetPercent ?? this.state.user.defaultTargetPercent),
           colorHex: d.colorHex || '#4F46E5',
@@ -704,7 +718,7 @@ export class CampusStore {
           hasPractical: Boolean(d.hasPractical),
           scheduleDays: thDays,
           practicalDays: prDays,
-          timetableSlots: Array.isArray(d.timetableSlots) ? d.timetableSlots : [],
+          timetableSlots: syncedSlots,
           baselineTheoryAttended: 0,
           baselineTheoryConducted: 0,
           baselinePracticalAttended: 0,
@@ -714,6 +728,7 @@ export class CampusStore {
         };
         this.db.subjects.push(created);
         existingByCode.set(cleanCode, created);
+        if (nameNorm) existingByNormName.set(nameNorm, created);
       }
       count++;
     }

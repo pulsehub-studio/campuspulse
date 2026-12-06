@@ -1,8 +1,8 @@
 {
-  "latestVersionCode": 7,
-  "latestVersionName": "2.2.0",
-  "apkUrl": "https://github.com/premjitchoudhury8-art/campuspulse/releases/latest/download/CampusPulse-v2.2.0.apk",
-  "releaseNotes": "CampusPulse v2.2.0: Mon-Sat Weekly Timetable Grid, AI & Offline OCR timetable scanner, real Class Swap & Extra Class tracking, prior baseline attendance, and in-app updates.",
+  "latestVersionCode": 8,
+  "latestVersionName": "2.3.0",
+  "apkUrl": "https://github.com/premjitchoudhury8-art/campuspulse/releases/latest/download/CampusPulse-v2.3.0.apk",
+  "releaseNotes": "CampusPulse v2.3.0: Multi-semester & batch timetable filters, skew-tolerant table OCR, fixed (TKB / SP) faculty parsing, live Weekly Grid slot sync on edits, and PulseHub multi-APK storefront.",
   "forceUpdate": false,
   "updatedAt": "2026-12-06"
 }

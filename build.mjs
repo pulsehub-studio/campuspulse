@@ -62,9 +62,9 @@ const rawHtml = fs.readFileSync(path.join(srcDir, 'index.html'), 'utf8');
 const standaloneHtml = rawHtml
   .replace('<link rel="manifest" href="./manifest.webmanifest" />', '')
   .replace('<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />', '')
-  .replace('<link rel="icon" type="image/png" href="./icons/favicon.png" />', `<link rel="icon" type="image/png" href="data:image/png;base64,${faviconB64}" />`)
-  .replace('<link rel="stylesheet" href="./styles/app.css" />', `<style>\n${css}\n</style>`)
-  .replace('<script type="module" src="./js/main.js"></script>', `<script type="module">\n${bundledJs}\n</script>`);
+  .replace('<link rel="icon" type="image/png" href="./icons/favicon.png" />', () => `<link rel="icon" type="image/png" href="data:image/png;base64,${faviconB64}" />`)
+  .replace('<link rel="stylesheet" href="./styles/app.css" />', () => `<style>\n${css}\n</style>`)
+  .replace('<script type="module" src="./js/main.js"></script>', () => `<script type="module">\n${bundledJs}\n</script>`);
 
 fs.writeFileSync(path.join(distDir, 'campuspulse-standalone.html'), standaloneHtml, 'utf8');
 console.log(`Built PWA dist/ and dist/campuspulse-standalone.html (${standaloneHtml.length} bytes)`);

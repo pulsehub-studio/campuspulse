@@ -3,12 +3,43 @@ import { SubjectColorPalette } from '../domain/models.js';
 import {
   extractTextFromPdfBytes,
   extractWithGeminiVision,
+  parseOcrBlocks,
   parseTimetableText,
+  syncSlotsWithDays,
 } from '../domain/timetableImporter.js';
 import { icon } from '../icons.js';
 import { escapeHtml, openModal } from './components.js';
 
 const AI_KEY_STORAGE = 'campuspulse_gemini_api_key';
+
+async function runBrowserOcrFallback(imageDataUrl) {
+  if (typeof window === 'undefined') return [];
+  try {
+    if (!window.Tesseract) {
+      await new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+        s.onload = resolve;
+        s.onerror = reject;
+        document.head.appendChild(s);
+      });
+    }
+    if (!window.Tesseract?.recognize) return [];
+    const res = await window.Tesseract.recognize(imageDataUrl, 'eng');
+    const lines = res?.data?.lines || [];
+    return lines
+      .filter((l) => l.text && l.text.trim().length > 1 && l.bbox)
+      .map((l) => ({
+        text: l.text.trim(),
+        left: l.bbox.x0,
+        top: l.bbox.y0,
+        right: l.bbox.x1,
+        bottom: l.bbox.y1,
+      }));
+  } catch {
+    return [];
+  }
+}
 
 export function renderTimetableImportView(
   container,
@@ -40,8 +71,12 @@ export function renderTimetableImportView(
     importState.gridDay = 1;
     importState.showAiBox = false;
     importState.apiKey = typeof window !== 'undefined' ? window.localStorage?.getItem(AI_KEY_STORAGE) || '' : '';
+    importState.semesterFilter = '';
+    importState.batchFilter = '';
     importState.lastFileBase64 = null;
     importState.lastFileMime = null;
+    importState.lastOcrBoxes = [];
+    importState.lastPdfText = '';
     importState.replaceExisting = false;
     importState.previewImageUrl = null;
     importState.statusMessage = '';
@@ -85,12 +120,16 @@ export function renderTimetableImportView(
       .join('');
   };
 
+  const hasOfflineCachedSource =
+    (Array.isArray(importState.lastOcrBoxes) && importState.lastOcrBoxes.length > 0) ||
+    Boolean(importState.lastPdfText);
+
   container.innerHTML = `
     <div class="row" style="gap:10px">
       <button type="button" class="icon-btn" id="impBack" aria-label="Back">${icon('back', 20)}</button>
       <div class="col flex-1" style="gap:1px">
         <h1 class="h2">Import Timetable</h1>
-        <span class="micro">Gemini AI + PDF Extractor + Weekly Mon–Sat Arrangement</span>
+        <span class="micro">AI Vision + Multi-Sem Table OCR + Weekly Mon–Sat Grid</span>
       </div>
     </div>
 
@@ -99,9 +138,24 @@ export function renderTimetableImportView(
         <span style="color:var(--primary)">${icon('upload', 20)}</span>
         <div class="col flex-1" style="gap:2px">
           <span class="h3">Scan Timetable Photo or PDF</span>
-          <span class="micro">Selectable PDFs extract automatically; add a free Gemini API key to AI-scan any photo into a full Mon–Sat schedule.</span>
+          <span class="micro">Filter by Semester/Batch if your college timetable lists multiple semesters or lab groups together.</span>
         </div>
       </div>
+      <div class="grid-2">
+        <div class="field">
+          <label>Semester (Optional)</label>
+          <input id="ttSemFilter" class="input" placeholder="e.g. 2nd SEM" value="${escapeHtml(importState.semesterFilter || '')}"/>
+        </div>
+        <div class="field">
+          <label>Batch / Group</label>
+          <input id="ttBatchFilter" class="input" placeholder="e.g. Gr-A" value="${escapeHtml(importState.batchFilter || '')}"/>
+        </div>
+      </div>
+      ${
+        hasOfflineCachedSource
+          ? `<button type="button" class="btn btn-outline btn-sm btn-block" id="ttApplyOfflineFilter" ${importState.isProcessing ? 'disabled' : ''}>Apply Semester / Batch Filter</button>`
+          : ''
+      }
       <input type="file" id="ttFileInput" accept="application/pdf,image/*" hidden/>
       <div class="row" style="gap:8px">
         <button type="button" class="btn btn-primary flex-1" id="ttChooseBtn" ${importState.isProcessing ? 'disabled' : ''}>
@@ -116,7 +170,7 @@ export function renderTimetableImportView(
                 <label>Free Gemini API Key (Google AI Studio)</label>
                 <input id="ttApiKey" type="password" class="input" placeholder="AIza..." value="${escapeHtml(importState.apiKey || '')}"/>
               </div>
-              <div class="micro">Stored locally on your device. Enables AI Vision reading of any timetable photo or scanned PDF.</div>
+              <div class="micro">Stored locally on your device. Enables Gemini Vision reading of complex multi-semester photos & scanned PDFs.</div>
               ${
                 importState.lastFileBase64 && importState.apiKey
                   ? `<button type="button" class="btn btn-outline btn-sm btn-block" id="ttReScanAi" ${importState.isProcessing ? 'disabled' : ''}>Re-Scan Attached File with Gemini AI</button>`
@@ -239,6 +293,12 @@ export function renderTimetableImportView(
 
   container.querySelector('#impBack').onclick = onBack;
   container.querySelector('#ttChooseBtn').onclick = () => container.querySelector('#ttFileInput').click();
+  container.querySelector('#ttSemFilter').oninput = (e) => {
+    importState.semesterFilter = e.target.value;
+  };
+  container.querySelector('#ttBatchFilter').oninput = (e) => {
+    importState.batchFilter = e.target.value;
+  };
   container.querySelector('#ttAiToggle').onclick = () => {
     importState.showAiBox = !importState.showAiBox;
     rerender();
@@ -252,8 +312,27 @@ export function renderTimetableImportView(
     }
   });
 
+  const applyCachedOfflineFilter = () => {
+    const sem = importState.semesterFilter || '';
+    const batch = importState.batchFilter || '';
+    const filtered = importState.lastOcrBoxes?.length
+      ? parseOcrBlocks(importState.lastOcrBoxes, defaultTargetPercent, sem, batch)
+      : parseTimetableText(importState.lastPdfText || '', defaultTargetPercent, sem, batch);
+    if (filtered.length > 0) {
+      importState.drafts = filtered;
+      importState.nextId = filtered.length + 1;
+      importState.previewTab = 'grid';
+      importState.statusMessage = `Filtered ${filtered.length} subjects cleanly into Mon–Sat grid!`;
+    } else {
+      importState.statusMessage = `No subjects matched '${sem}' / '${batch}' — clear filter or use Gemini AI.`;
+    }
+    rerender();
+  };
+
+  container.querySelector('#ttApplyOfflineFilter')?.addEventListener('click', applyCachedOfflineFilter);
+
   const runAiOnAttached = async () => {
-    if (!importState.lastFileBase64 || !importState.apiKey) return;
+    if (!importState.lastFileBase64 || !importState.apiKey) return { ok: false, error: 'Missing file or API key' };
     importState.isProcessing = true;
     importState.statusMessage = 'Running Gemini AI table extraction...';
     rerender();
@@ -262,21 +341,29 @@ export function renderTimetableImportView(
         importState.apiKey,
         importState.lastFileMime || 'image/jpeg',
         importState.lastFileBase64,
-        defaultTargetPercent
+        defaultTargetPercent,
+        importState.semesterFilter,
+        importState.batchFilter
       );
       if (drafts.length > 0) {
         importState.drafts = drafts;
         importState.nextId = drafts.length + 1;
         importState.previewTab = 'grid';
         importState.statusMessage = `Gemini AI extracted ${drafts.length} subjects and arranged your Mon–Sat grid!`;
-      } else {
-        importState.statusMessage = 'AI returned 0 subjects — crop clearly to the timetable grid.';
+        importState.isProcessing = false;
+        rerender();
+        return { ok: true };
       }
+      importState.statusMessage = 'AI returned 0 subjects — check Semester/Batch filter or crop clearly to the grid.';
+      importState.isProcessing = false;
+      rerender();
+      return { ok: false, error: 'AI returned 0 subjects' };
     } catch (err) {
       importState.statusMessage = `Gemini AI error: ${err.message}`;
+      importState.isProcessing = false;
+      rerender();
+      return { ok: false, error: err.message };
     }
-    importState.isProcessing = false;
-    rerender();
   };
 
   container.querySelector('#ttReScanAi')?.addEventListener('click', runAiOnAttached);
@@ -284,7 +371,12 @@ export function renderTimetableImportView(
     importState.pastedText = e.target.value;
   };
   container.querySelector('#ttParseBtn').onclick = () => {
-    const parsed = parseTimetableText(importState.pastedText || '', defaultTargetPercent);
+    const parsed = parseTimetableText(
+      importState.pastedText || '',
+      defaultTargetPercent,
+      importState.semesterFilter,
+      importState.batchFilter
+    );
     if (parsed.length > 0) {
       importState.drafts = parsed;
       importState.nextId = parsed.length + 1;
@@ -300,9 +392,12 @@ export function renderTimetableImportView(
     const file = e.target.files?.[0];
     if (!file) return;
     importState.isProcessing = true;
-    importState.statusMessage = 'Reading timetable...';
+    importState.lastOcrBoxes = [];
+    importState.lastPdfText = '';
+    importState.statusMessage = 'Scanning timetable...';
     rerender();
 
+    let aiNote = '';
     try {
       const buf = await file.arrayBuffer();
       const bytes = new Uint8Array(buf);
@@ -316,27 +411,42 @@ export function renderTimetableImportView(
       if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
         importState.previewImageUrl = null;
         if (importState.apiKey) {
-          await runAiOnAttached();
-          return;
+          const aiRes = await runAiOnAttached();
+          if (aiRes.ok) return;
+          aiNote = `Gemini AI (${aiRes.error}); `;
         }
         const text = await extractTextFromPdfBytes(bytes);
-        const parsed = parseTimetableText(text, defaultTargetPercent);
+        importState.lastPdfText = text;
+        const parsed = parseTimetableText(text, defaultTargetPercent, importState.semesterFilter, importState.batchFilter);
         if (parsed.length > 0) {
           importState.drafts = parsed;
           importState.nextId = parsed.length + 1;
           importState.previewTab = 'grid';
-          importState.statusMessage = `Extracted ${parsed.length} subjects from PDF (${file.name}).`;
+          importState.statusMessage = `${aiNote}Extracted ${parsed.length} subjects from PDF (${file.name}).`;
         } else {
-          importState.statusMessage = 'Scanned PDF detected — tap "AI Key" above to extract automatically with Gemini AI, or paste text below.';
+          importState.statusMessage = `${aiNote}Scanned PDF detected — tap "AI Key" for Gemini Vision or paste text below.`;
         }
       } else {
         importState.previewImageUrl = `data:${importState.lastFileMime};base64,${importState.lastFileBase64}`;
         if (importState.apiKey) {
-          await runAiOnAttached();
-          return;
+          const aiRes = await runAiOnAttached();
+          if (aiRes.ok) return;
+          aiNote = `Gemini AI (${aiRes.error}); `;
         }
-        importState.showAiBox = true;
-        importState.statusMessage = `Photo attached! Paste a free Gemini API key above to auto-arrange with AI, or enter rows below.`;
+        const boxes = await runBrowserOcrFallback(importState.previewImageUrl);
+        importState.lastOcrBoxes = boxes;
+        const ocrDrafts = boxes.length
+          ? parseOcrBlocks(boxes, defaultTargetPercent, importState.semesterFilter, importState.batchFilter)
+          : [];
+        if (ocrDrafts.length > 0) {
+          importState.drafts = ocrDrafts;
+          importState.nextId = ocrDrafts.length + 1;
+          importState.previewTab = 'grid';
+          importState.statusMessage = `${aiNote}Browser OCR detected ${ocrDrafts.length} subjects and arranged your Mon–Sat grid!`;
+        } else {
+          importState.showAiBox = true;
+          importState.statusMessage = `${aiNote}Photo attached! Add a free Gemini API key above (or fill Semester/Batch filter) to extract complex tables cleanly.`;
+        }
       }
     } catch {
       importState.statusMessage = 'Could not auto-read file; try AI Key or manual entry.';
@@ -379,6 +489,10 @@ export function renderTimetableImportView(
     };
   });
 
+  const syncDraftSlots = (d) => {
+    d.timetableSlots = syncSlotsWithDays(d.timetableSlots, d.hasTheory, d.scheduleDays, d.hasPractical, d.practicalDays);
+  };
+
   container.querySelectorAll('[data-draft-idx]').forEach((card) => {
     const idx = Number(card.dataset.draftIdx);
     const d = importState.drafts[idx];
@@ -405,6 +519,7 @@ export function renderTimetableImportView(
         return;
       }
       d.hasTheory = e.target.checked;
+      syncDraftSlots(d);
       rerender();
     };
     card.querySelector('.d-practical').onchange = (e) => {
@@ -416,6 +531,7 @@ export function renderTimetableImportView(
       if (d.hasPractical && (!d.practicalDays || !d.practicalDays.length)) {
         d.practicalDays = [2, 4];
       }
+      syncDraftSlots(d);
       rerender();
     };
     card.querySelectorAll('.d-day').forEach((btn) => {
@@ -423,6 +539,7 @@ export function renderTimetableImportView(
         const day = Number(btn.dataset.day);
         if (d.scheduleDays.includes(day)) d.scheduleDays = d.scheduleDays.filter((x) => x !== day);
         else d.scheduleDays = [...d.scheduleDays, day].sort((a, b) => a - b);
+        syncDraftSlots(d);
         btn.classList.toggle('active', d.scheduleDays.includes(day));
       };
     });
@@ -432,6 +549,7 @@ export function renderTimetableImportView(
         const cur = d.practicalDays || [];
         if (cur.includes(day)) d.practicalDays = cur.filter((x) => x !== day);
         else d.practicalDays = [...cur, day].sort((a, b) => a - b);
+        syncDraftSlots(d);
         btn.classList.toggle('active', d.practicalDays.includes(day));
       };
     });

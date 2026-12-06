@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PulseHub — Independent App Studio & APK Releases</title>
+  <link rel="icon" type="image/png" href="../icons/favicon.png" />
+  <style>
+    :root {
+      --bg: #070914;
+      --card: rgba(18, 22, 42, 0.78);
+      --border: rgba(255, 255, 255, 0.09);
+      --text: #F8FAFC;
+      --muted: #94A3B8;
+      --accent: #6366F1;
+      --mint: #10B981;
+      --sky: #38BDF8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at 12% 10%, rgba(99,102,241,0.22), transparent 45%),
+                  radial-gradient(circle at 88% 15%, rgba(16,185,129,0.16), transparent 40%),
+                  var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.55;
+      padding: 28px 18px 64px;
+    }
+    .wrap { max-width: 960px; margin: 0 auto; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 28px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 44px; height: 44px; border-radius: 13px;
+      background: linear-gradient(135deg, var(--accent), var(--mint));
+      display: grid; place-items: center;
+      font-weight: 800; font-size: 20px; color: #fff;
+      box-shadow: 0 10px 28px rgba(99,102,241,0.35);
+    }
+    .brand-title { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+    .brand-sub { font-size: 13px; color: var(--muted); }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12px; font-weight: 600;
+      padding: 5px 11px; border-radius: 999px;
+      background: rgba(99,102,241,0.14); color: #A5B4FC;
+      border: 1px solid rgba(99,102,241,0.28);
+    }
+    .hero { padding: 36px 0 28px; }
+    .hero h1 {
+      font-size: clamp(28px, 5vw, 42px);
+      font-weight: 800; letter-spacing: -0.03em; line-height: 1.15;
+      margin-bottom: 12px;
+    }
+    .hero p { color: var(--muted); max-width: 640px; font-size: 16px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 18px;
+      margin-top: 20px;
+    }
+    .card {
+      background: var(--card);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 22px;
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .app-name { font-size: 20px; font-weight: 700; }
+    .ver {
+      font-size: 12px; font-weight: 700; padding: 4px 10px;
+      border-radius: 999px; background: rgba(16,185,129,0.15); color: #34D399;
+    }
+    .desc { color: var(--muted); font-size: 14px; }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tag {
+      font-size: 11.5px; padding: 3px 9px; border-radius: 8px;
+      background: rgba(255,255,255,0.06); color: #CBD5E1;
+    }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: auto; padding-top: 6px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      gap: 8px; padding: 10px 16px; border-radius: 12px;
+      font-size: 13.5px; font-weight: 600; text-decoration: none;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    .btn:hover { transform: translateY(-1px); opacity: 0.94; }
+    .btn-primary { background: linear-gradient(135deg, var(--accent), #4F46E5); color: #fff; flex: 1; }
+    .btn-mint { background: rgba(16,185,129,0.18); color: #6EE7B7; border: 1px solid rgba(16,185,129,0.35); flex: 1; }
+    .btn-ghost { background: rgba(255,255,255,0.06); color: var(--text); border: 1px solid var(--border); }
+    footer {
+      margin-top: 48px; padding-top: 22px; border-top: 1px solid var(--border);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+      font-size: 13px; color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">P</div>
+        <div>
+          <div class="brand-title">PulseHub</div>
+          <div class="brand-sub">Official APK Releases &amp; Offline Web Apps</div>
+        </div>
+      </div>
+      <span class="pill">Verified Direct Downloads</span>
+    </header>
+
+    <section class="hero">
+      <h1>Minimal, offline-first utility apps built for real workflows.</h1>
+      <p>Direct signed Android APKs and installable Progressive Web Apps hosted cleanly on PulseHub — zero bloat, zero trackers, automatic release checks.</p>
+    </section>
+
+    <div class="grid">
+      <article class="card">
+        <div class="card-top">
+          <div>
+            <div class="app-name">CampusPulse</div>
+            <div class="brand-sub">Attendance &amp; Timetable Companion</div>
+          </div>
+          <span class="ver">v2.3.0 · Latest</span>
+        </div>
+        <p class="desc">
+          Universal college attendance &amp; Mon–Sat timetable tracker featuring P / A / Off quick logging, real Class Swap &amp; Extra Class support, prior baseline calculations, ML Kit OCR &amp; Gemini Vision timetable scanner with semester/batch filters, and in-app APK updater.
+        </p>
+        <div class="tags">
+          <span class="tag">Android 7.0+ APK</span>
+          <span class="tag">iPhone 15+ PWA</span>
+          <span class="tag">ML Kit OCR</span>
+          <span class="tag">Gemini Vision</span>
+          <span class="tag">Offline First</span>
+        </div>
+        <div class="actions">
+          <a class="btn btn-primary" href="https://github.com/premjitchoudhury8-art/campuspulse/releases/latest/download/CampusPulse-v2.3.0.apk">Download Android APK</a>
+          <a class="btn btn-mint" href="../index.html">Launch Web App / PWA</a>
+          <a class="btn btn-ghost" href="https://github.com/premjitchoudhury8-art/campuspulse/releases" target="_blank" rel="noopener">Release Notes</a>
+        </div>
+      </article>
+
+      <article class="card" style="border-style:dashed;justify-content:center">
+        <div class="card-top">
+          <div>
+            <div class="app-name" style="color:var(--muted)">Next PulseHub Release</div>
+            <div class="brand-sub">Upcoming Utility Slot</div>
+          </div>
+          <span class="pill">Pipeline</span>
+        </div>
+        <p class="desc">
+          Additional Android APKs &amp; web tools published under PulseHub will appear right here automatically with SHA-256 verification and release notes.
+        </p>
+        <div class="actions">
+          <a class="btn btn-ghost" href="https://github.com/premjitchoudhury8-art/campuspulse/issues" target="_blank" rel="noopener">Suggest an App / Report Bug</a>
+        </div>
+      </article>
+    </div>
+
+    <footer>
+      <span>PulseHub · Independent App Distribution</span>
+      <span>Developer identity &amp; direct support embedded inside each APK &amp; Web App.</span>
+    </footer>
+  </div>
+</body>
+</html>
