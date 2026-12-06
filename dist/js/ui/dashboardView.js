@@ -85,9 +85,9 @@ export function renderDashboardView(
         ? `<div class="card col" style="align-items:center;text-align:center;padding:26px;gap:12px">
             <span style="color:var(--primary)">${icon('timetable', 34)}</span>
             <div class="h2">Set up your timetable</div>
-            <p class="muted" style="margin:0">Scan your timetable photo/PDF with AI, paste your schedule, or add subjects manually.</p>
+            <p class="muted" style="margin:0">Add your subjects and Mon–Sat class timings manually to track safe attendance.</p>
             <div class="row" style="gap:8px">
-              <button type="button" class="btn btn-primary btn-sm" id="emptyImportBtn">Scan / Import</button>
+              <button type="button" class="btn btn-primary btn-sm" id="emptyImportBtn">Timetable Builder</button>
               <button type="button" class="btn btn-outline btn-sm" id="emptyAddSubjBtn">Add Subject</button>
             </div>
           </div>`

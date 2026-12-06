@@ -55,7 +55,7 @@ export function renderWeeklyTimetableView(
           <span class="micro">Mon – Sat class & lab schedule</span>
         </div>
       </div>
-      <button type="button" class="btn btn-outline btn-sm" id="wtImport">${icon('upload', 15)} Import</button>
+      <button type="button" class="btn btn-outline btn-sm" id="wtImport">${icon('plus', 15)} Builder</button>
     </div>
 
     <div class="chip-scroll" id="wtDays">
@@ -76,9 +76,9 @@ export function renderWeeklyTimetableView(
       !rows.length
         ? `<div class="card col" style="align-items:center;text-align:center;padding:24px;gap:10px">
             <span style="color:var(--primary)">${icon('timetable', 28)}</span>
-            <div class="h3">${activeSubjects.length ? `No classes on ${shortWeekdayLabel(day)}` : 'No timetable imported yet'}</div>
-            <div class="muted">${activeSubjects.length ? 'Assign subjects to this day or pick another weekday.' : 'Scan a timetable photo/PDF or add your subjects.'}</div>
-            ${!activeSubjects.length ? `<button type="button" class="btn btn-primary btn-sm" id="wtEmptyImp">Import Timetable</button>` : ''}
+            <div class="h3">${activeSubjects.length ? `No classes on ${shortWeekdayLabel(day)}` : 'No timetable set up yet'}</div>
+            <div class="muted">${activeSubjects.length ? 'Assign subjects to this day or pick another weekday.' : 'Add your subjects and Mon–Sat timings manually in Timetable Builder.'}</div>
+            ${!activeSubjects.length ? `<button type="button" class="btn btn-primary btn-sm" id="wtEmptyImp">Open Timetable Builder</button>` : ''}
           </div>`
         : rows
             .map(

@@ -100,7 +100,7 @@ async function boot() {
     const st = store.getViewState();
     const subjects = st.subjects.filter((s) => !s.isArchived);
     if (!subjects.length) {
-      store.showToast('Add or import a subject first');
+      store.showToast('Add a subject or build your timetable first');
       return;
     }
     openLogModal(modalRoot, {

@@ -51,9 +51,9 @@ export function renderProfileView(
 
     <div class="card col" style="gap:8px">
       <div class="h3">Timetable & Schedule</div>
-      <div class="muted">Scan a timetable PDF/photo with AI, paste schedule text, or inspect your weekly Mon–Sat grid.</div>
+      <div class="muted">Build your manual Mon–Sat subject schedule or inspect your weekly grid.</div>
       <div class="grid-2">
-        <button type="button" class="btn btn-primary btn-sm" id="pImportBtn">${icon('upload', 15)} Import</button>
+        <button type="button" class="btn btn-primary btn-sm" id="pImportBtn">${icon('plus', 15)} Builder</button>
         <button type="button" class="btn btn-outline btn-sm" id="pWeeklyBtn">${icon('timetable', 15)} Weekly Grid</button>
       </div>
     </div>
@@ -128,7 +128,7 @@ export function renderProfileView(
     <div class="card card-primary-soft col" style="gap:8px">
       <div class="row-between">
         <span class="h3">About & Developer</span>
-        <span class="micro" style="color:var(--primary);font-weight:700">v2.3.0</span>
+        <span class="micro" style="color:var(--primary);font-weight:700">v2.4.0</span>
       </div>
       <div class="micro">CampusPulse · Universal Student Edition</div>
       <div class="divider"></div>

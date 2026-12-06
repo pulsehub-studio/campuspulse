@@ -37,7 +37,7 @@ export function renderSubjectsView(
     <div class="row-between">
       <h1 class="h1">Subjects</h1>
       <div class="row" style="gap:8px">
-        <button type="button" class="btn btn-outline btn-sm" id="subjImportBtn">${icon('timetable', 15)} Import</button>
+        <button type="button" class="btn btn-outline btn-sm" id="subjImportBtn">${icon('timetable', 15)} Builder</button>
         <button type="button" class="btn btn-primary btn-sm" id="subjAddBtn">${icon('plus', 15)} Add</button>
       </div>
     </div>
@@ -58,7 +58,7 @@ export function renderSubjectsView(
       !list.length
         ? `<div class="card col" style="align-items:center;text-align:center;padding:24px;gap:8px">
             <div class="h3">${filterMode === 'archived' ? 'No archived subjects' : filterMode === 'at_risk' ? 'All subjects on track!' : 'No matching subjects'}</div>
-            <div class="muted">${filterMode === 'archived' ? 'Archived subjects will appear here.' : filterMode === 'at_risk' ? 'None of your active subjects are below target.' : 'Add a subject or import your timetable.'}</div>
+            <div class="muted">${filterMode === 'archived' ? 'Archived subjects will appear here.' : filterMode === 'at_risk' ? 'None of your active subjects are below target.' : 'Add a subject or build your timetable manually.'}</div>
           </div>`
         : list
             .map((summary) => {

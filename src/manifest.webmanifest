@@ -1,7 +1,7 @@
 {
   "name": "CampusPulse",
   "short_name": "CampusPulse",
-  "description": "Smart class & practical attendance tracker with timetable import and Western Odisha holiday sync.",
+  "description": "Smart class & practical attendance tracker with manual Mon-Sat timetable builder and holiday sync.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
