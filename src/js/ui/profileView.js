@@ -140,7 +140,7 @@ export function renderProfileView(
         </a>
         <button type="button" class="btn btn-outline btn-sm" id="pUpdateBtn">${icon('refresh', 15)} Check Update</button>
       </div>
-      <a href="https://github.com/premjitchoudhury8-art/campuspulse/releases/latest" target="_blank" rel="noopener" class="btn btn-primary btn-sm btn-block" style="text-decoration:none">
+      <a href="https://github.com/pulsehub-studio/campuspulse/releases/latest" target="_blank" rel="noopener" class="btn btn-primary btn-sm btn-block" style="text-decoration:none">
         ${icon('download', 15)} Download Latest Android APK
       </a>
     </div>
