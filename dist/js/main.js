@@ -18,7 +18,7 @@ import { renderTimetableImportView } from './ui/timetableImportView.js';
 import { renderWeeklyTimetableView } from './ui/weeklyTimetableView.js';
 
 const THEME_KEY = 'campuspulse_theme_mode';
-const WEB_VERSION_CODE = 7;
+const WEB_VERSION_CODE = 10;
 
 function applyTheme(mode) {
   const root = document.documentElement;
@@ -345,30 +345,31 @@ async function boot() {
         },
         onCheckForUpdate: () => checkForUpdate({ silent: false }),
         onSyncHolidays: () => store.syncHolidays({ silent: false }),
-        onSaveCsv: () => {
-          const csv = store.buildCsvExport();
-          downloadFile(`campuspulse_attendance_${todayIso()}.csv`, csv);
-          store.showToast('CSV downloaded');
+        onSaveRecord: () => {
+          const json = store.buildRecordExport('2.5.0');
+          downloadFile(`campuspulse_record_${todayIso()}.json`, json, 'application/json');
+          store.showToast('App record saved');
         },
-        onShareCsv: async () => {
-          const csv = store.buildCsvExport();
-          const fileName = `campuspulse_attendance_${todayIso()}.csv`;
+        onShareRecord: async () => {
+          const json = store.buildRecordExport('2.5.0');
+          const fileName = `campuspulse_record_${todayIso()}.json`;
           if (navigator.share) {
             try {
-              const file = new File([csv], fileName, { type: 'text/csv' });
+              const file = new File([json], fileName, { type: 'application/json' });
               if (navigator.canShare && navigator.canShare({ files: [file] })) {
-                await navigator.share({ title: 'CampusPulse Attendance CSV', files: [file] });
+                await navigator.share({ title: 'CampusPulse App Record', files: [file] });
                 return;
               }
-              await navigator.share({ title: 'CampusPulse Attendance CSV', text: csv });
+              await navigator.share({ title: 'CampusPulse App Record', text: json });
               return;
             } catch {
               // User cancelled or file share unsupported -> download fallback
             }
           }
-          downloadFile(fileName, csv);
-          store.showToast('CSV exported');
+          downloadFile(fileName, json, 'application/json');
+          store.showToast('App record exported');
         },
+        onImportRecord: (record, mode) => store.importAppRecord(record, mode),
         onClearWorkspace: () => store.clearWorkspace(),
         onChangeTheme: (mode) => {
           themeMode = mode;

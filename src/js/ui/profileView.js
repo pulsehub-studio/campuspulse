@@ -1,4 +1,5 @@
 import { HolidayRegion } from '../domain/models.js';
+import { parseRecordInput } from '../domain/exportUtils.js';
 import { icon } from '../icons.js';
 import { escapeHtml, openModal } from './components.js';
 
@@ -14,8 +15,9 @@ export function renderProfileView(
     onOpenWeeklyTimetable,
     onCheckForUpdate,
     onSyncHolidays,
-    onSaveCsv,
-    onShareCsv,
+    onSaveRecord,
+    onShareRecord,
+    onImportRecord,
     onClearWorkspace,
     onChangeTheme,
     onLogout,
@@ -117,18 +119,20 @@ export function renderProfileView(
     </div>
 
     <div class="card col" style="gap:10px">
-      <div class="h3">Attendance Report</div>
+      <div class="h3">App Record & Data</div>
       <div class="muted">${state.logs.length} logged sessions across ${state.subjects.length} subjects.</div>
+      <input type="file" id="pImportFile" accept=".json,.csv,application/json,text/csv,text/plain" hidden/>
       <div class="grid-2">
-        <button type="button" class="btn btn-outline btn-sm" id="pSaveCsv">${icon('download', 15)} Save CSV</button>
-        <button type="button" class="btn btn-outline btn-sm" id="pShareCsv">${icon('share', 15)} Share CSV</button>
+        <button type="button" class="btn btn-outline btn-sm" id="pExportRecordBtn">${icon('download', 15)} Export Record</button>
+        <button type="button" class="btn btn-primary btn-sm" id="pImportRecordBtn">${icon('upload', 15)} Import Record</button>
       </div>
+      <div id="pRecordErr" class="micro" style="color:var(--red)"></div>
     </div>
 
     <div class="card card-primary-soft col" style="gap:8px">
       <div class="row-between">
         <span class="h3">About & Developer</span>
-        <span class="micro" style="color:var(--primary);font-weight:700">v2.4.0</span>
+        <span class="micro" style="color:var(--primary);font-weight:700">v2.5.0</span>
       </div>
       <div class="micro">CampusPulse · Universal Student Edition</div>
       <div class="divider"></div>
@@ -155,8 +159,72 @@ export function renderProfileView(
   container.querySelector('#pWeeklyBtn').onclick = onOpenWeeklyTimetable;
   container.querySelector('#pUpdateBtn').onclick = onCheckForUpdate;
   container.querySelector('#pSyncHolBtn').onclick = onSyncHolidays;
-  container.querySelector('#pSaveCsv').onclick = onSaveCsv;
-  container.querySelector('#pShareCsv').onclick = onShareCsv;
+  container.querySelector('#pExportRecordBtn').onclick = () => {
+    openModal(
+      modalRoot,
+      `
+      <div class="row-between"><h2 class="h2">Export App Record</h2><button type="button" class="icon-btn" id="mClose" style="transform:rotate(45deg)">${icon('plus', 18)}</button></div>
+      <p class="muted" style="margin:0">Exports all subjects, Mon–Sat timings, baselines, attendance logs, and holidays as a portable JSON file compatible with Android APK &amp; Web PWA.</p>
+      <div class="col" style="gap:8px">
+        <button type="button" class="btn btn-primary btn-block" id="expShareBtn">${icon('share', 16)} Share Record File (.json)</button>
+        <button type="button" class="btn btn-outline btn-block" id="expSaveBtn">${icon('download', 16)} Save to Device (.json)</button>
+      </div>
+    `,
+      (sheet, close) => {
+        sheet.querySelector('#mClose').onclick = close;
+        sheet.querySelector('#expShareBtn').onclick = () => {
+          close();
+          onShareRecord();
+        };
+        sheet.querySelector('#expSaveBtn').onclick = () => {
+          close();
+          onSaveRecord();
+        };
+      }
+    );
+  };
+  const fileInput = container.querySelector('#pImportFile');
+  container.querySelector('#pImportRecordBtn').onclick = () => fileInput.click();
+  fileInput.onchange = async (e) => {
+    const errEl = container.querySelector('#pRecordErr');
+    errEl.textContent = '';
+    const file = e.target.files?.[0];
+    fileInput.value = '';
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const record = parseRecordInput(text);
+      openModal(
+        modalRoot,
+        `
+        <div class="row-between"><h2 class="h2">Import App Record</h2><button type="button" class="icon-btn" id="mClose" style="transform:rotate(45deg)">${icon('plus', 18)}</button></div>
+        <p class="muted" style="margin:0">Found <b>${record.subjects.length}</b> subject${record.subjects.length === 1 ? '' : 's'} and <b>${record.logs.length}</b> attendance log${record.logs.length === 1 ? '' : 's'}.</p>
+        <div class="col" style="gap:8px">
+          <button type="button" class="btn btn-outline btn-block" id="impSubjOnly">Import Subjects Only (Keep Logs)</button>
+          <button type="button" class="btn btn-primary btn-block" id="impMergeAll">Merge Subjects &amp; Logs</button>
+          <button type="button" class="btn btn-danger-outline btn-block" id="impReplaceAll">Replace All Existing Data</button>
+        </div>
+      `,
+        (sheet, close) => {
+          sheet.querySelector('#mClose').onclick = close;
+          sheet.querySelector('#impSubjOnly').onclick = () => {
+            close();
+            onImportRecord(record, 'subjects_only');
+          };
+          sheet.querySelector('#impMergeAll').onclick = () => {
+            close();
+            onImportRecord(record, 'merge_all');
+          };
+          sheet.querySelector('#impReplaceAll').onclick = () => {
+            close();
+            onImportRecord(record, 'replace_all');
+          };
+        }
+      );
+    } catch (err) {
+      errEl.textContent = err.message || 'Could not parse record file.';
+    }
+  };
   container.querySelector('#pLogoutBtn').onclick = onLogout;
 
   container.querySelectorAll('#pTargetChips button').forEach((b) => {

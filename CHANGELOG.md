@@ -2,6 +2,12 @@
 
 All notable **PulseHub** releases for **CampusPulse** (Android APK & Web App / PWA) are documented here.
 
+## [v2.5.0] — 2026-12-07
+
+### Added & Improved
+- **Portable App Record Export & Import**: Replaced `Save CSV` / `Share CSV` on Profile with **`Export Record`** (Save or Share portable `.json` backup containing subjects, Mon–Sat timings, baselines, attendance logs, and holidays) and **`Import Record`** (accepts `.json` or legacy `.csv` with choice of *Subjects Only*, *Merge Subjects & Logs*, or *Replace All* across Android APK and Web PWA).
+- **Version Badge Fix**: Fixed About & Developer card on Android Profile to read `BuildConfig.VERSION_NAME` dynamically.
+
 ## [v2.4.0] — 2026-12-06
 
 ### Changed & Simplified

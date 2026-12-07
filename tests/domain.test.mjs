@@ -15,7 +15,7 @@ import {
   isValidIsoDate,
   parseIsoDate,
 } from '../src/js/domain/dateUtils.js';
-import { buildAttendanceCsv, escapeCsv } from '../src/js/domain/exportUtils.js';
+import { buildAppRecordJson, buildAttendanceCsv, escapeCsv, parseRecordInput } from '../src/js/domain/exportUtils.js';
 import { isSunday, mergeHolidays, parseIcsHolidays, westernOdishaLocalHolidays } from '../src/js/domain/holidaySyncService.js';
 import { AttendanceStatus, ClassType, StatusBand, statusesForClassType } from '../src/js/domain/models.js';
 import { syncSlotsWithDays } from '../src/js/domain/timetableImporter.js';
@@ -212,4 +212,22 @@ test('CampusStore: zero preloaded accounts/subjects, quickMark updates in place,
     updatedMa.timetableSlots.map((sl) => sl.dayOfWeek),
     [1, 5]
   );
+
+  // App Record export -> parse -> importSubjectsOnly & replace_all round-trip
+  const recordJson = store.buildRecordExport('2.5.0');
+  const parsedRec = parseRecordInput(recordJson);
+  assert.equal(parsedRec.subjects.length, 2);
+  assert.ok(parsedRec.logs.length >= 2);
+
+  store.clearWorkspace();
+  assert.equal(store.getViewState().subjects.length, 0);
+  const res = store.importAppRecord(parsedRec, 'replace_all');
+  assert.equal(res.subjects, 2);
+  assert.equal(store.getViewState().subjects.length, 2);
+  assert.ok(store.getViewState().logs.length >= 2);
+
+  // Also test parseRecordInput supporting legacy CSV format
+  const csvRec = parseRecordInput(buildAttendanceCsv(store.getViewState().user, store.getViewState().subjects, store.getViewState().logs));
+  assert.ok(csvRec.subjects.length >= 1);
+  assert.ok(csvRec.logs.length >= 2);
 });

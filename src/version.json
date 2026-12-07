@@ -1,8 +1,8 @@
 {
-  "latestVersionCode": 9,
-  "latestVersionName": "2.4.0",
-  "apkUrl": "https://github.com/pulsehub-studio/campuspulse/releases/latest/download/CampusPulse-v2.4.0.apk",
-  "releaseNotes": "CampusPulse v2.4.0: Replaced timetable file upload/OCR/paste with a fast manual Timetable Builder + lighter APK (removed ML Kit bloat).",
+  "latestVersionCode": 10,
+  "latestVersionName": "2.5.0",
+  "apkUrl": "https://github.com/pulsehub-studio/campuspulse/releases/latest/download/CampusPulse-v2.5.0.apk",
+  "releaseNotes": "CampusPulse v2.5.0: Replaced Save/Share CSV with cross-platform App Record Export & Import (Subjects Only, Merge, or Full Restore across Android APK & Web PWA), plus fixed version badge.",
   "forceUpdate": false,
-  "updatedAt": "2026-12-06"
+  "updatedAt": "2026-12-07"
 }

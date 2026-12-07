@@ -5,7 +5,7 @@ import {
   projectTargetMetrics,
 } from '../domain/attendanceCalculator.js';
 import { nowIsoTimestamp, todayIso } from '../domain/dateUtils.js';
-import { buildAttendanceCsv } from '../domain/exportUtils.js';
+import { buildAppRecordJson, buildAttendanceCsv } from '../domain/exportUtils.js';
 import { fetchHolidays, isSunday, westernOdishaLocalHolidays } from '../domain/holidaySyncService.js';
 import {
   AttendanceStatus,
@@ -752,5 +752,162 @@ export class CampusStore {
   buildCsvExport() {
     if (!this.state.user) return '';
     return buildAttendanceCsv(this.state.user, this.state.subjects, this.state.logs);
+  }
+
+  buildRecordExport(appVersion = '2.5.0') {
+    if (!this.state.user) return '';
+    return buildAppRecordJson(
+      this.state.user,
+      this.state.subjects,
+      this.state.logs,
+      this.state.holidays,
+      appVersion
+    );
+  }
+
+  importAppRecord(record, mode = 'merge_all') {
+    if (!this.state.user || !record) return { subjects: 0, logs: 0 };
+    const uid = this.state.user.id;
+    const now = nowIsoTimestamp();
+
+    if (mode === 'replace_all') {
+      const removedIds = new Set(this.db.subjects.filter((s) => s.userId === uid).map((s) => s.id));
+      this.db.subjects = this.db.subjects.filter((s) => s.userId !== uid);
+      this.db.logs = this.db.logs.filter((l) => !removedIds.has(l.subjectId));
+      if (Array.isArray(record.holidays) && record.holidays.length) {
+        this.db.holidays = this.db.holidays.filter((h) => !(h.userId === uid && h.isCustom));
+      }
+    }
+
+    const byCode = new Map();
+    const byNorm = new Map();
+    this.db.subjects
+      .filter((s) => s.userId === uid)
+      .forEach((s) => {
+        byCode.set(s.code.toUpperCase(), s);
+        const norm = String(s.name || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+        if (norm) byNorm.set(norm, s);
+      });
+
+    let importedSubjects = 0;
+    for (const sub of record.subjects || []) {
+      const cleanCode = String(sub.code || `SUB${importedSubjects + 1}`).trim().toUpperCase();
+      const cleanName = String(sub.name || cleanCode).trim();
+      const normName = cleanName.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const safeTheory = Boolean(sub.hasTheory) || !sub.hasPractical;
+      const thDays = safeTheory ? Array.from(new Set((sub.scheduleDays || []).filter((d) => d >= 1 && d <= 6))).sort((a, b) => a - b) : [];
+      const prDays = sub.hasPractical ? Array.from(new Set((sub.practicalDays || []).filter((d) => d >= 1 && d <= 6))).sort((a, b) => a - b) : [];
+      const slots = syncSlotsWithDays(sub.timetableSlots || [], safeTheory, thDays, Boolean(sub.hasPractical), prDays);
+
+      const thCond = mode === 'subjects_only' ? 0 : Math.max(0, Number(sub.baselineTheoryConducted) || 0);
+      const thAtt = mode === 'subjects_only' ? 0 : Math.max(0, Math.min(thCond, Number(sub.baselineTheoryAttended) || 0));
+      const prCond = mode === 'subjects_only' ? 0 : Math.max(0, Number(sub.baselinePracticalConducted) || 0);
+      const prAtt = mode === 'subjects_only' ? 0 : Math.max(0, Math.min(prCond, Number(sub.baselinePracticalAttended) || 0));
+
+      const existing = byCode.get(cleanCode) || (normName ? byNorm.get(normName) : null);
+      if (existing) {
+        existing.code = cleanCode;
+        existing.name = cleanName;
+        existing.instructor = String(sub.instructor || '').trim();
+        existing.targetPercent = normalizeTargetPercent(sub.targetPercent ?? this.state.user.defaultTargetPercent);
+        existing.colorHex = sub.colorHex || existing.colorHex;
+        existing.hasTheory = safeTheory;
+        existing.hasPractical = Boolean(sub.hasPractical);
+        existing.scheduleDays = thDays;
+        existing.practicalDays = prDays;
+        existing.timetableSlots = slots;
+        if (mode !== 'subjects_only') {
+          existing.baselineTheoryAttended = safeTheory ? thAtt : 0;
+          existing.baselineTheoryConducted = safeTheory ? thCond : 0;
+          existing.baselinePracticalAttended = sub.hasPractical ? prAtt : 0;
+          existing.baselinePracticalConducted = sub.hasPractical ? prCond : 0;
+        }
+        existing.isArchived = Boolean(sub.isArchived);
+        byCode.set(cleanCode, existing);
+        if (normName) byNorm.set(normName, existing);
+      } else {
+        const created = {
+          id: this._allocId(),
+          userId: uid,
+          code: cleanCode,
+          name: cleanName,
+          instructor: String(sub.instructor || '').trim(),
+          targetPercent: normalizeTargetPercent(sub.targetPercent ?? this.state.user.defaultTargetPercent),
+          colorHex: sub.colorHex || '#4F46E5',
+          hasTheory: safeTheory,
+          hasPractical: Boolean(sub.hasPractical),
+          scheduleDays: thDays,
+          practicalDays: prDays,
+          timetableSlots: slots,
+          baselineTheoryAttended: safeTheory ? thAtt : 0,
+          baselineTheoryConducted: safeTheory ? thCond : 0,
+          baselinePracticalAttended: sub.hasPractical ? prAtt : 0,
+          baselinePracticalConducted: sub.hasPractical ? prCond : 0,
+          isArchived: Boolean(sub.isArchived),
+          createdAt: now,
+        };
+        this.db.subjects.push(created);
+        byCode.set(cleanCode, created);
+        if (normName) byNorm.set(normName, created);
+      }
+      importedSubjects++;
+    }
+
+    let importedLogs = 0;
+    if (mode !== 'subjects_only') {
+      const userSubIds = new Set(this.db.subjects.filter((s) => s.userId === uid).map((s) => s.id));
+      const logSigs = new Set(
+        this.db.logs
+          .filter((l) => userSubIds.has(l.subjectId))
+          .map((l) => `${l.subjectId}|${l.date}|${l.classType}|${l.status}`)
+      );
+
+      for (const l of record.logs || []) {
+        const cKey = String(l.subjectCode || '').trim().toUpperCase();
+        const nKey = String(l.subjectName || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+        const sub = byCode.get(cKey) || (nKey ? byNorm.get(nKey) : null);
+        if (!sub) continue;
+        const sig = `${sub.id}|${l.date}|${l.classType}|${l.status}`;
+        if (logSigs.has(sig)) continue;
+        this.db.logs.push({
+          id: this._allocId(),
+          subjectId: sub.id,
+          date: l.date,
+          classType: l.classType,
+          status: l.status,
+          note: String(l.note || '').trim(),
+          createdAt: now,
+          updatedAt: now,
+        });
+        logSigs.add(sig);
+        importedLogs++;
+      }
+
+      const holKeys = new Set(
+        this.db.holidays.filter((h) => h.userId === uid).map((h) => `${h.date}|${h.title.toLowerCase()}`)
+      );
+      for (const h of (record.holidays || []).filter((x) => x.isCustom)) {
+        const hk = `${h.date}|${String(h.title || '').trim().toLowerCase()}`;
+        if (holKeys.has(hk)) continue;
+        this.db.holidays.push({
+          id: this._allocId(),
+          userId: uid,
+          date: h.date,
+          title: String(h.title || '').trim(),
+          kind: holidayKindFromCode(h.kind || 'custom').code,
+          isCustom: true,
+        });
+        holKeys.add(hk);
+      }
+    }
+
+    this._saveDb();
+    this._refreshCurrentUser();
+    this.showToast(
+      mode === 'subjects_only'
+        ? `Imported ${importedSubjects} subject${importedSubjects === 1 ? '' : 's'}`
+        : `Imported ${importedSubjects} subject${importedSubjects === 1 ? '' : 's'} & ${importedLogs} log${importedLogs === 1 ? '' : 's'}`
+    );
+    return { subjects: importedSubjects, logs: importedLogs };
   }
 }

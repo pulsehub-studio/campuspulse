@@ -1,8 +1,8 @@
-# PulseHub · CampusPulse (`v2.4.0`)
+# PulseHub · CampusPulse (`v2.5.0`)
 
 [![PulseHub App Portal](https://img.shields.io/badge/PulseHub-App%20Directory-0F172A?style=for-the-badge)](https://pulsehub-studio.github.io/campuspulse/apps/)
 [![Live Web App (PWA)](https://img.shields.io/badge/PWA-Live%20Web%20App-4F46E5?style=for-the-badge&logo=googlechrome&logoColor=white)](https://pulsehub-studio.github.io/campuspulse/)
-[![Android APK v2.4.0](https://img.shields.io/badge/Android%20APK-v2.4.0%20(12%20MB)-10B981?style=for-the-badge&logo=android&logoColor=white)](https://github.com/pulsehub-studio/campuspulse/releases/latest/download/CampusPulse-v2.4.0.apk)
+[![Android APK v2.5.0](https://img.shields.io/badge/Android%20APK-v2.5.0%20(12%20MB)-10B981?style=for-the-badge&logo=android&logoColor=white)](https://github.com/pulsehub-studio/campuspulse/releases/latest/download/CampusPulse-v2.5.0.apk)
 [![Latest Release](https://img.shields.io/github/v/release/pulsehub-studio/campuspulse?style=for-the-badge&color=0EA5E9)](https://github.com/pulsehub-studio/campuspulse/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-64748B?style=for-the-badge)](./LICENSE)
 
@@ -14,17 +14,17 @@
 
 | Channel | Link | Notes |
 | --- | --- | --- |
-| **Android APK (Native)** | [**Download `CampusPulse-v2.4.0.apk`**](https://github.com/pulsehub-studio/campuspulse/releases/latest/download/CampusPulse-v2.4.0.apk) | Android 7.0+ (`12 MB`), Jetpack Compose UI, automatic in-app update checks |
+| **Android APK (Native)** | [**Download `CampusPulse-v2.5.0.apk`**](https://github.com/pulsehub-studio/campuspulse/releases/latest/download/CampusPulse-v2.5.0.apk) | Android 7.0+ (`12 MB`), Jetpack Compose UI, portable record backup & in-app updates |
 | **iPhone 15+ / Desktop PWA** | [**Launch Live Web App**](https://pulsehub-studio.github.io/campuspulse/) | iOS Safari → **Share → Add to Home Screen** (`offline-ready`) |
 | **PulseHub App Directory** | [**Open PulseHub Portal**](https://pulsehub-studio.github.io/campuspulse/apps/) | Clean storefront & installer guide for all PulseHub releases |
-| **Offline HTML Bundle** | Included in [**GitHub Releases (`v2.4.0`)**](https://github.com/pulsehub-studio/campuspulse/releases/tag/v2.4.0) | Self-contained `campuspulse-standalone.html` |
+| **Offline HTML Bundle** | Included in [**GitHub Releases (`v2.5.0`)**](https://github.com/pulsehub-studio/campuspulse/releases/tag/v2.5.0) | Self-contained `campuspulse-standalone.html` |
 
 ---
 
-## Android APK Installation & User Guide (`v2.4.0`)
+## Android APK Installation & User Guide (`v2.5.0`)
 
 ### 1. Download & Install the APK
-1. Tap [**Download `CampusPulse-v2.4.0.apk`**](https://github.com/pulsehub-studio/campuspulse/releases/latest/download/CampusPulse-v2.4.0.apk) above (or from the **Assets** list on the [Releases page](https://github.com/pulsehub-studio/campuspulse/releases/latest)).
+1. Tap [**Download `CampusPulse-v2.5.0.apk`**](https://github.com/pulsehub-studio/campuspulse/releases/latest/download/CampusPulse-v2.5.0.apk) above (or from the **Assets** list on the [Releases page](https://github.com/pulsehub-studio/campuspulse/releases/latest)).
 2. Open the downloaded `.apk` file from your browser downloads or Android **Files / Downloads** app.
 3. **First-time sideload permission:** If Android shows *"For your security, your phone isn't allowed to install unknown apps"*, tap **Settings → Allow from this source**, return, and tap **Install**.
 4. *(If Google Play Protect asks about an unrecognized developer because this app is distributed directly outside Play Store, tap **More details → Install anyway**.)*
@@ -54,7 +54,7 @@ On **Home**, today's scheduled classes appear automatically:
 ### 5. Safe-to-Skip Allowance, Weekly Grid, Calendar & Updates
 - **Safe Bunks & Recovery:** Home and each Subject card display **"Safe to skip X"** or **"Attend next Y"** to maintain your goal %. Tap any subject to open **Subject Detail** and test scenarios in the **What-If Simulator**.
 - **Weekly Grid & Calendar:** Tap **Schedule** (Home) or **Profile → Weekly Grid** to browse Mon–Sat classes. Use the **Calendar** tab to inspect history, Sundays (marked off automatically), synced holidays, and custom college holidays.
-- **CSV Reports & Updates:** Go to **Profile** to **Save / Share CSV** attendance reports or tap **Check Update** whenever a new release drops on PulseHub.
+- **Backup, Subject Sharing & Updates:** Go to **Profile → App Record & Data** to **Export Record** (`.json` containing subjects, timetable slots, baselines, logs, and holidays) or **Import Record** (`.json` or older `.csv` — choose *Subjects Only*, *Merge*, or *Replace All*). Tap **Check Update** anytime for new PulseHub releases.
 
 ---
 
