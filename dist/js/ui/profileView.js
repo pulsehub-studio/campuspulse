@@ -132,7 +132,7 @@ export function renderProfileView(
     <div class="card card-primary-soft col" style="gap:8px">
       <div class="row-between">
         <span class="h3">About & Developer</span>
-        <span class="micro" style="color:var(--primary);font-weight:700">v2.5.0</span>
+        <span class="micro" style="color:var(--primary);font-weight:700">v2.6.0</span>
       </div>
       <div class="micro">CampusPulse · Universal Student Edition</div>
       <div class="divider"></div>

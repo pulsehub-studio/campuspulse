@@ -230,4 +230,29 @@ test('CampusStore: zero preloaded accounts/subjects, quickMark updates in place,
   const csvRec = parseRecordInput(buildAttendanceCsv(store.getViewState().user, store.getViewState().subjects, store.getViewState().logs));
   assert.ok(csvRec.subjects.length >= 1);
   assert.ok(csvRec.logs.length >= 2);
+
+  // Practical-only CSV with blank status must not inject phantom [1, 3, 5] days or fake Present logs
+  const prCsv = [
+    'Student Name,Roll Number,Semester,Date,Subject Code,Subject Name,Session Type,Status,Note',
+    'Rohan,CS01,Sem 3,2026-12-03,CS205L,DSA Lab,Practical,,Batch A',
+  ].join('\n');
+  const prRec = parseRecordInput(prCsv);
+  assert.equal(prRec.subjects.length, 1);
+  assert.equal(prRec.subjects[0].hasTheory, false);
+  assert.equal(prRec.subjects[0].hasPractical, true);
+  assert.deepEqual(prRec.subjects[0].scheduleDays, []);
+  assert.deepEqual(prRec.subjects[0].practicalDays, [4]);
+  assert.equal(prRec.logs.length, 0);
+
+  // Editing subject with empty practicalDays must NOT copy scheduleDays into practicalDays
+  store.upsertSubject({
+    code: 'PR99',
+    name: 'Embedded Lab',
+    hasTheory: true,
+    hasPractical: true,
+    scheduleDays: [1, 3],
+    practicalDays: [],
+  });
+  const pr99 = store.getViewState().subjects.find((s) => s.code === 'PR99');
+  assert.deepEqual(pr99.practicalDays, []);
 });

@@ -46,8 +46,8 @@ export function calculateMetrics(
     }
   }
 
-  const safeBaseCond = Math.max(0, Number(baselineConducted) || 0);
-  const safeBaseAtt = Math.max(0, Math.min(safeBaseCond, Number(baselineAttended) || 0));
+  const safeBaseCond = Math.floor(Math.max(0, Number(baselineConducted) || 0));
+  const safeBaseAtt = Math.floor(Math.max(0, Math.min(safeBaseCond, Number(baselineAttended) || 0)));
   const attended = safeBaseAtt + presentCount + extraClassCount;
   const conducted = safeBaseCond + presentCount + extraClassCount + absentCount;
 

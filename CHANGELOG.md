@@ -2,6 +2,19 @@
 
 All notable **PulseHub** releases for **CampusPulse** (Android APK & Web App / PWA) are documented here.
 
+## [v2.6.0] — 2026-12-08
+
+### Security Hardening & Scanner Cleanliness (Android APK)
+- **Proper Signed Release Build**: Switched distribution from debug-key builds to a minified/shrunk (`isMinifyEnabled = true`, `isShrinkResources = true`) R8 release APK signed with a dedicated RSA-2048 release keystore (`CN=PulseHub Studio`), eliminating generic `androiddebugkey` flags and trimming APK size cleanly.
+- **Removed Risky Installer Permission**: Removed `REQUEST_INSTALL_PACKAGES` and the internal background APK downloader/installer (`FileProvider` APK launch); update prompts now open verified `https://` release links safely in the device browser.
+- **Strict HTTPS Network Policy**: Added `network_security_config.xml` enforcing `cleartextTrafficPermitted="false"` across all app network traffic.
+
+### Bug Fixes (Android & Web)
+- **Practical Days Preservation**: Fixed `SubjectFormDialog`, `upsertSubject`, and `bulkImportTimetable` silently copying Theory weekdays into empty Practical schedules when editing or saving Practical-enabled subjects.
+- **Smart Class Swap Target Handling**: Fixed `recordClassSwap` so swapping a slot with a Practical-only subject credits `Practical / Present` instead of logging an orphaned Theory entry, and prevented self-swaps.
+- **CSV Import Hardening**: Fixed Practical-first legacy CSV rows injecting phantom `[1, 3, 5]` Theory weekdays, and skipped fabricating fake `Present` logs when CSV status cells are blank.
+- **UI & Calculation Polish**: Cleared validation errors live on prior-baseline edits, zeroed baselines for disabled components, matched timed-first Weekly Grid sorting on Web, and replaced stale timetable PDF/image copy on Android empty state.
+
 ## [v2.5.0] — 2026-12-07
 
 ### Added & Improved

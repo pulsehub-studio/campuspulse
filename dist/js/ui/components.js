@@ -89,7 +89,7 @@ export function openModal(modalRoot, html, onBind) {
 export function openSubjectModal(modalRoot, { initial = null, defaultTarget = 75, onSave }) {
   let colorHex = initial?.colorHex || SubjectColorPalette[0];
   let days = new Set(initial?.scheduleDays || [1, 3, 5]);
-  let prDays = new Set(initial?.practicalDays?.length ? initial.practicalDays : initial?.scheduleDays || [2, 4]);
+  let prDays = new Set(initial?.practicalDays || [2, 4]);
   const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
   const renderModal = (sheet, close) => {
@@ -212,15 +212,15 @@ export function openSubjectModal(modalRoot, { initial = null, defaultTarget = 75
       }
       const hasTheory = sheet.querySelector('#fTheory').checked;
       const hasPractical = sheet.querySelector('#fPractical').checked;
-      const bThAtt = Number(sheet.querySelector('#fBaseThAtt')?.value) || 0;
-      const bThCond = Number(sheet.querySelector('#fBaseThCond')?.value) || 0;
-      const bPrAtt = Number(sheet.querySelector('#fBasePrAtt')?.value) || 0;
-      const bPrCond = Number(sheet.querySelector('#fBasePrCond')?.value) || 0;
-      if ((bThAtt > bThCond && bThCond > 0) || (bThAtt > 0 && bThCond === 0) ||
-          (bPrAtt > bPrCond && bPrCond > 0) || (bPrAtt > 0 && bPrCond === 0)) {
+      const bThAtt = Math.floor(Math.max(0, Number(sheet.querySelector('#fBaseThAtt')?.value) || 0));
+      const bThCond = Math.floor(Math.max(0, Number(sheet.querySelector('#fBaseThCond')?.value) || 0));
+      const bPrAtt = Math.floor(Math.max(0, Number(sheet.querySelector('#fBasePrAtt')?.value) || 0));
+      const bPrCond = Math.floor(Math.max(0, Number(sheet.querySelector('#fBasePrCond')?.value) || 0));
+      if ((hasTheory && bThAtt > bThCond) || (hasPractical && bPrAtt > bPrCond)) {
         sheet.querySelector('#fErr').textContent = 'Prior attended cannot exceed conducted sessions.';
         return;
       }
+      const safeTh = hasTheory || !hasPractical;
       onSave({
         subjectId: initial?.id ?? null,
         code,
@@ -228,14 +228,14 @@ export function openSubjectModal(modalRoot, { initial = null, defaultTarget = 75
         instructor: sheet.querySelector('#fInst').value.trim(),
         targetPercent: Number(sheet.querySelector('#fTarget').value) || defaultTarget,
         colorHex,
-        hasTheory: hasTheory || !hasPractical,
+        hasTheory: safeTh,
         hasPractical,
-        scheduleDays: hasTheory ? Array.from(days).sort((a, b) => a - b) : [],
+        scheduleDays: safeTh ? Array.from(days).sort((a, b) => a - b) : [],
         practicalDays: hasPractical ? Array.from(prDays).sort((a, b) => a - b) : [],
-        baselineTheoryAttended: bThAtt,
-        baselineTheoryConducted: bThCond,
-        baselinePracticalAttended: bPrAtt,
-        baselinePracticalConducted: bPrCond,
+        baselineTheoryAttended: safeTh ? bThAtt : 0,
+        baselineTheoryConducted: safeTh ? bThCond : 0,
+        baselinePracticalAttended: hasPractical ? bPrAtt : 0,
+        baselinePracticalConducted: hasPractical ? bPrCond : 0,
       });
       close();
     };

@@ -1,8 +1,8 @@
 {
-  "latestVersionCode": 10,
-  "latestVersionName": "2.5.0",
-  "apkUrl": "https://github.com/pulsehub-studio/campuspulse/releases/latest/download/CampusPulse-v2.5.0.apk",
-  "releaseNotes": "CampusPulse v2.5.0: Replaced Save/Share CSV with cross-platform App Record Export & Import (Subjects Only, Merge, or Full Restore across Android APK & Web PWA), plus fixed version badge.",
+  "latestVersionCode": 11,
+  "latestVersionName": "2.6.0",
+  "apkUrl": "https://github.com/pulsehub-studio/campuspulse/releases/latest/download/CampusPulse-v2.6.0.apk",
+  "releaseNotes": "CampusPulse v2.6.0: Security-hardened Release APK (R8 shrunk, release-key signed, HTTPS-only, removed background APK installer permission), fixed Practical days & swap edge cases, and hardened CSV import.",
   "forceUpdate": false,
-  "updatedAt": "2026-12-07"
+  "updatedAt": "2026-12-08"
 }

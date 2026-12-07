@@ -18,7 +18,7 @@ import { renderTimetableImportView } from './ui/timetableImportView.js';
 import { renderWeeklyTimetableView } from './ui/weeklyTimetableView.js';
 
 const THEME_KEY = 'campuspulse_theme_mode';
-const WEB_VERSION_CODE = 10;
+const WEB_VERSION_CODE = 11;
 
 function applyTheme(mode) {
   const root = document.documentElement;
@@ -346,12 +346,12 @@ async function boot() {
         onCheckForUpdate: () => checkForUpdate({ silent: false }),
         onSyncHolidays: () => store.syncHolidays({ silent: false }),
         onSaveRecord: () => {
-          const json = store.buildRecordExport('2.5.0');
+          const json = store.buildRecordExport('2.6.0');
           downloadFile(`campuspulse_record_${todayIso()}.json`, json, 'application/json');
           store.showToast('App record saved');
         },
         onShareRecord: async () => {
-          const json = store.buildRecordExport('2.5.0');
+          const json = store.buildRecordExport('2.6.0');
           const fileName = `campuspulse_record_${todayIso()}.json`;
           if (navigator.share) {
             try {

@@ -45,7 +45,7 @@ export function buildAttendanceCsv(user, subjects, logs) {
   return lines.join('\n') + '\n';
 }
 
-export function buildAppRecordJson(user, subjects, logs, holidays = [], appVersion = '2.5.0') {
+export function buildAppRecordJson(user, subjects, logs, holidays = [], appVersion = '2.6.0') {
   const subjectsById = new Map(subjects.map((s) => [s.id, s]));
   const payload = {
     schema: 'campuspulse-record-v1',
@@ -253,7 +253,7 @@ export function parseRecordInput(rawText) {
         colorHex: SubjectColorPalette[subMap.size % SubjectColorPalette.length],
         hasTheory: cType === ClassType.THEORY.code,
         hasPractical: cType === ClassType.PRACTICAL.code,
-        scheduleDays: cType === ClassType.THEORY.code && validDow ? [validDow] : [1, 3, 5],
+        scheduleDays: cType === ClassType.THEORY.code && validDow ? [validDow] : [],
         practicalDays: cType === ClassType.PRACTICAL.code && validDow ? [validDow] : [],
         timetableSlots: [],
         baselineTheoryAttended: 0,
@@ -276,13 +276,15 @@ export function parseRecordInput(rawText) {
         }
       }
     }
-    const low = statusStr.toLowerCase();
-    let st = AttendanceStatus.PRESENT.code;
-    if (low.includes('abs')) st = AttendanceStatus.ABSENT.code;
-    else if (low.includes('cancel')) st = AttendanceStatus.CANCELLED.code;
-    else if (low.includes('replac')) st = AttendanceStatus.REPLACED.code;
-    else if (low.includes('extra')) st = cType === ClassType.PRACTICAL.code ? AttendanceStatus.PRESENT.code : AttendanceStatus.EXTRA_CLASS.code;
-    logs.push({ subjectCode: key, subjectName: name, date, classType: cType, status: st, note });
+    if (statusStr) {
+      const low = statusStr.toLowerCase();
+      let st = AttendanceStatus.PRESENT.code;
+      if (low.includes('abs')) st = AttendanceStatus.ABSENT.code;
+      else if (low.includes('cancel')) st = AttendanceStatus.CANCELLED.code;
+      else if (low.includes('replac')) st = AttendanceStatus.REPLACED.code;
+      else if (low.includes('extra')) st = cType === ClassType.PRACTICAL.code ? AttendanceStatus.PRESENT.code : AttendanceStatus.EXTRA_CLASS.code;
+      logs.push({ subjectCode: key, subjectName: name, date, classType: cType, status: st, note });
+    }
   }
   const subjects = Array.from(subMap.values());
   if (!subjects.length && !logs.length) throw new Error('Could not recognize CampusPulse CSV columns.');

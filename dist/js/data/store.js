@@ -424,14 +424,13 @@ export class CampusStore {
     const cleanTh = safeTheory
       ? Array.from(new Set(scheduleDays.filter((d) => d >= 1 && d <= 7))).sort((a, b) => a - b)
       : [];
-    const prSource = practicalDays.length ? practicalDays : scheduleDays;
     const cleanPr = hasPractical
-      ? Array.from(new Set(prSource.filter((d) => d >= 1 && d <= 7))).sort((a, b) => a - b)
+      ? Array.from(new Set((practicalDays || []).filter((d) => d >= 1 && d <= 7))).sort((a, b) => a - b)
       : [];
-    const thCond = Math.max(0, Number(baselineTheoryConducted) || 0);
-    const thAtt = Math.max(0, Math.min(thCond, Number(baselineTheoryAttended) || 0));
-    const prCond = Math.max(0, Number(baselinePracticalConducted) || 0);
-    const prAtt = Math.max(0, Math.min(prCond, Number(baselinePracticalAttended) || 0));
+    const thCond = Math.floor(Math.max(0, Number(baselineTheoryConducted) || 0));
+    const thAtt = Math.floor(Math.max(0, Math.min(thCond, Number(baselineTheoryAttended) || 0)));
+    const prCond = Math.floor(Math.max(0, Number(baselinePracticalConducted) || 0));
+    const prAtt = Math.floor(Math.max(0, Math.min(prCond, Number(baselinePracticalAttended) || 0)));
 
     if (subjectId == null) {
       this.db.subjects.push({
@@ -480,16 +479,20 @@ export class CampusStore {
   }
 
   recordClassSwap({ scheduledSubjectId, replacingSubjectId, date, note = '' }) {
-    if (!this.state.user) return;
-    const sched = this.db.subjects.find((s) => s.id === scheduledSubjectId);
-    const repl = this.db.subjects.find((s) => s.id === replacingSubjectId);
+    if (!this.state.user || scheduledSubjectId === replacingSubjectId) return;
+    const uid = this.state.user.id;
+    const sched = this.db.subjects.find((s) => s.id === scheduledSubjectId && s.userId === uid);
+    const repl = this.db.subjects.find((s) => s.id === replacingSubjectId && s.userId === uid);
     if (!sched || !repl) return;
+    const schedType = sched.hasTheory ? ClassType.THEORY.code : ClassType.PRACTICAL.code;
+    const replType = repl.hasTheory ? ClassType.THEORY.code : ClassType.PRACTICAL.code;
+    const replStatus = replType === ClassType.THEORY.code ? AttendanceStatus.EXTRA_CLASS.code : AttendanceStatus.PRESENT.code;
     const now = nowIsoTimestamp();
     this.db.logs.push({
       id: this._allocId(),
       subjectId: scheduledSubjectId,
       date,
-      classType: ClassType.THEORY.code,
+      classType: schedType,
       status: AttendanceStatus.REPLACED.code,
       note: note ? `Replaced by ${repl.code} · ${note}` : `Replaced by ${repl.code}`,
       createdAt: now,
@@ -499,8 +502,8 @@ export class CampusStore {
       id: this._allocId(),
       subjectId: replacingSubjectId,
       date,
-      classType: ClassType.THEORY.code,
-      status: AttendanceStatus.EXTRA_CLASS.code,
+      classType: replType,
+      status: replStatus,
       note: `Took slot of ${sched.code}`,
       createdAt: now,
       updatedAt: now,
@@ -754,7 +757,7 @@ export class CampusStore {
     return buildAttendanceCsv(this.state.user, this.state.subjects, this.state.logs);
   }
 
-  buildRecordExport(appVersion = '2.5.0') {
+  buildRecordExport(appVersion = '2.6.0') {
     if (!this.state.user) return '';
     return buildAppRecordJson(
       this.state.user,

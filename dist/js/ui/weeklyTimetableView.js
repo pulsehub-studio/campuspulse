@@ -36,7 +36,13 @@ export function renderWeeklyTimetableView(
       }
     }
   }
-  rows.sort((a, b) => a.timeRange.localeCompare(b.timeRange) || a.subject.code.localeCompare(b.subject.code));
+  const isUntimed = (t) => !t || t === 'Scheduled' || t === 'Theory' || t === 'Practical / Lab';
+  rows.sort(
+    (a, b) =>
+      Number(isUntimed(a.timeRange)) - Number(isUntimed(b.timeRange)) ||
+      a.timeRange.localeCompare(b.timeRange) ||
+      a.subject.code.localeCompare(b.subject.code)
+  );
 
   const rerender = () =>
     renderWeeklyTimetableView(container, state, timetableState, {
