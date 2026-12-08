@@ -18,6 +18,7 @@
 | **iPhone 15+ / Desktop PWA** | [**Launch Live Web App**](https://pulsehub-studio.github.io/campuspulse/) | iOS Safari → **Share → Add to Home Screen** (`offline-ready`) |
 | **PulseHub App Directory** | [**Open PulseHub Portal**](https://pulsehub-studio.github.io/campuspulse/apps/) | Clean storefront & installer guide for all PulseHub releases |
 | **Offline HTML Bundle** | Included in [**GitHub Releases (`v2.6.0`)**](https://github.com/pulsehub-studio/campuspulse/releases/tag/v2.6.0) | Self-contained `campuspulse-standalone.html` |
+| **User Guide & Terms (PDF)** | [**Download `CampusPulse-User-Guide-v2.6.0.pdf`**](https://pulsehub-studio.github.io/campuspulse/CampusPulse-User-Guide-v2.6.0.pdf) | Step-by-step plain-English handbook, daily usage, privacy & T&C *(also attached in GitHub Releases)* |
 
 ---
 
