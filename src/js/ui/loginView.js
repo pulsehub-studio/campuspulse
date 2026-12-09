@@ -1,8 +1,9 @@
+import { isEncryptedBackup } from '../domain/accountBackup.js';
 import { HolidayRegion } from '../domain/models.js';
-import { logoSvg } from '../icons.js';
-import { escapeHtml } from './components.js';
+import { icon, logoSvg } from '../icons.js';
+import { escapeHtml, openPasswordPromptModal } from './components.js';
 
-export function renderLoginView(root, { store, state }) {
+export function renderLoginView(root, modalRoot, { store, state }) {
   let mode = state?.hasRegisteredAccounts ? 'login' : 'register';
   let busy = false;
   let errorMsg = '';
@@ -57,6 +58,10 @@ export function renderLoginView(root, { store, state }) {
           <button type="button" class="btn btn-primary btn-block" id="authSubmit" ${busy ? 'disabled' : ''}>
             ${busy ? 'Please wait...' : mode === 'login' ? 'Sign In' : 'Create Student Account'}
           </button>
+          <input type="file" id="restoreBackupFile" accept=".cpbackup,.json,application/octet-stream,application/json,text/plain" hidden/>
+          <button type="button" class="btn btn-outline btn-block" id="restoreBackupBtn">
+            ${icon('upload', 15)} Restore Account Backup (.cpbackup)
+          </button>
         </div>
 
         <p class="micro" style="text-align:center">
@@ -100,6 +105,28 @@ export function renderLoginView(root, { store, state }) {
         busy = false;
         render();
       }
+    };
+
+    const backupInput = root.querySelector('#restoreBackupFile');
+    root.querySelector('#restoreBackupBtn').onclick = () => backupInput.click();
+    backupInput.onchange = async (e) => {
+      const file = e.target.files?.[0];
+      backupInput.value = '';
+      if (!file) return;
+      const text = await file.text();
+      if (!isEncryptedBackup(text)) {
+        errorMsg = 'Please select a valid encrypted .cpbackup file.';
+        render();
+        return;
+      }
+      openPasswordPromptModal(modalRoot, {
+        title: 'Unlock Account Backup',
+        subtitle: 'Enter the password used when this .cpbackup file was created to restore your login & data.',
+        confirmLabel: 'Unlock & Restore',
+        onSubmit: async (password) => {
+          await store.restoreEncryptedAccountBackup(text, password, true);
+        },
+      });
     };
   };
 

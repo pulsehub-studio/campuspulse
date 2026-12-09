@@ -33,6 +33,7 @@ const moduleOrder = [
   'js/domain/attendanceCalculator.js',
   'js/domain/holidaySyncService.js',
   'js/domain/timetableImporter.js',
+  'js/domain/accountBackup.js',
   'js/domain/exportUtils.js',
   'js/data/store.js',
   'js/icons.js',

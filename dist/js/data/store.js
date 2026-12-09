@@ -5,7 +5,13 @@ import {
   projectTargetMetrics,
 } from '../domain/attendanceCalculator.js';
 import { nowIsoTimestamp, todayIso } from '../domain/dateUtils.js';
-import { buildAppRecordJson, buildAttendanceCsv } from '../domain/exportUtils.js';
+import {
+  buildAccountBackupPayloadJson,
+  buildAppRecordJson,
+  buildAttendanceCsv,
+  parseAccountBackupPayload,
+} from '../domain/exportUtils.js';
+import { decryptBackupJson, encryptBackupJson } from '../domain/accountBackup.js';
 import { fetchHolidays, isSunday, westernOdishaLocalHolidays } from '../domain/holidaySyncService.js';
 import {
   AttendanceStatus,
@@ -757,7 +763,7 @@ export class CampusStore {
     return buildAttendanceCsv(this.state.user, this.state.subjects, this.state.logs);
   }
 
-  buildRecordExport(appVersion = '2.6.0') {
+  buildRecordExport(appVersion = '2.7.0') {
     if (!this.state.user) return '';
     return buildAppRecordJson(
       this.state.user,
@@ -912,5 +918,80 @@ export class CampusStore {
         : `Imported ${importedSubjects} subject${importedSubjects === 1 ? '' : 's'} & ${importedLogs} log${importedLogs === 1 ? '' : 's'}`
     );
     return { subjects: importedSubjects, logs: importedLogs };
+  }
+
+  async exportEncryptedAccountBackup(password, appVersion = '2.7.0') {
+    if (!this.state.user) throw new Error('Sign in first to export your encrypted account backup.');
+    const rawUser = this.db.users.find((u) => u.id === this.state.user.id);
+    if (!rawUser) throw new Error('Account credentials not found.');
+    const ok = await verifyPassword(password, rawUser.passwordSalt, rawUser.passwordHash);
+    if (!ok) {
+      throw new Error('Incorrect password. Enter your current login password to lock this backup.');
+    }
+    const uid = rawUser.id;
+    const subjects = this.db.subjects.filter((s) => s.userId === uid);
+    const subIds = new Set(subjects.map((s) => s.id));
+    const logs = this.db.logs.filter((l) => subIds.has(l.subjectId));
+    const holidays = this.db.holidays.filter((h) => h.userId === uid);
+    const payloadJson = buildAccountBackupPayloadJson(rawUser, subjects, logs, holidays, appVersion);
+    return encryptBackupJson(payloadJson, password);
+  }
+
+  async restoreEncryptedAccountBackup(rawBackupText, password, rememberMe = true) {
+    const decrypted = await decryptBackupJson(rawBackupText, password);
+    const { account, record } = parseAccountBackupPayload(decrypted);
+    const valid = await verifyPassword(password, account.passwordSalt, account.passwordHash);
+    if (!valid) {
+      throw new Error('Password unlocked the file, but did not match stored credentials.');
+    }
+
+    const now = nowIsoTimestamp();
+    let userRow = this.db.users.find((u) => u.email === account.email);
+    if (userRow) {
+      userRow.name = account.name;
+      userRow.rollNumber = account.rollNumber;
+      userRow.college = account.college;
+      userRow.semester = account.semester;
+      userRow.passwordSalt = account.passwordSalt;
+      userRow.passwordHash = account.passwordHash;
+      userRow.defaultTargetPercent = account.defaultTargetPercent;
+      userRow.holidayRegion = account.holidayRegion;
+      userRow.includeLocalHolidays = account.includeLocalHolidays;
+    } else {
+      userRow = {
+        id: this._allocId(),
+        name: account.name,
+        email: account.email,
+        rollNumber: account.rollNumber,
+        college: account.college,
+        semester: account.semester,
+        passwordSalt: account.passwordSalt,
+        passwordHash: account.passwordHash,
+        defaultTargetPercent: account.defaultTargetPercent,
+        holidayRegion: account.holidayRegion,
+        includeLocalHolidays: account.includeLocalHolidays,
+        lastHolidaySync: '',
+        createdAt: now,
+      };
+      this.db.users.push(userRow);
+    }
+
+    const hasHolidays = this.db.holidays.some((h) => h.userId === userRow.id);
+    if (!hasHolidays) {
+      for (const h of fallbackNationalHolidays(account.holidayRegion, userRow.id, account.includeLocalHolidays)) {
+        this.db.holidays.push({ ...h, id: this._allocId(), userId: userRow.id });
+      }
+    }
+
+    this._saveSession(userRow.id, rememberMe);
+    this._hydrateUser(userRow);
+    if (record.subjects.length || record.logs.length || record.holidays.length) {
+      this.importAppRecord(record, 'replace_all');
+    } else {
+      this._saveDb();
+      this._refreshCurrentUser();
+    }
+    this.showToast(`Account & attendance restored for ${userRow.name}`);
+    return this.state.user;
   }
 }

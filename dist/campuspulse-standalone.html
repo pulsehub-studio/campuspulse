@@ -1552,6 +1552,114 @@ function syncSlotsWithDays(
 }
 
 
+// --- js/domain/accountBackup.js ---
+const BACKUP_SCHEMA = 'campuspulse-account-backup-v1';
+const DEFAULT_ITERATIONS = 100000;
+
+function toBase64(bytes) {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) {
+    bin += String.fromCharCode(bytes[i]);
+  }
+  return btoa(bin);
+}
+
+function fromBase64(b64) {
+  const bin = atob(String(b64 || '').trim());
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) {
+    out[i] = bin.charCodeAt(i);
+  }
+  return out;
+}
+
+function getSubtleCrypto() {
+  const subtle = globalThis.crypto?.subtle;
+  if (!subtle) {
+    throw new Error('Encrypted backups require HTTPS or localhost secure browser context.');
+  }
+  return subtle;
+}
+function isEncryptedBackup(rawText) {
+  const trimmed = String(rawText || '').trim().replace(/^\uFEFF/, '');
+  return trimmed.startsWith('{') && trimmed.includes(`"${BACKUP_SCHEMA}"`);
+}
+
+async function deriveAesGcmKey(password, saltBytes, iterations, usages) {
+  const subtle = getSubtleCrypto();
+  const enc = new TextEncoder();
+  const keyMaterial = await subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
+  return subtle.deriveKey(
+    { name: 'PBKDF2', salt: saltBytes, iterations, hash: 'SHA-256' },
+    keyMaterial,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    usages
+  );
+}
+async function encryptBackupJson(plaintextUtf8, password, iterations = DEFAULT_ITERATIONS) {
+  if (!password) throw new Error('Account password is required to encrypt backup.');
+  const salt = new Uint8Array(16);
+  const iv = new Uint8Array(12);
+  globalThis.crypto.getRandomValues(salt);
+  globalThis.crypto.getRandomValues(iv);
+
+  const key = await deriveAesGcmKey(password, salt, iterations, ['encrypt']);
+  const enc = new TextEncoder();
+  const cipherBuf = await getSubtleCrypto().encrypt(
+    { name: 'AES-GCM', iv, tagLength: 128 },
+    key,
+    enc.encode(plaintextUtf8)
+  );
+
+  return JSON.stringify(
+    {
+      schema: BACKUP_SCHEMA,
+      kdf: 'PBKDF2-SHA256',
+      iterations,
+      cipher: 'AES-256-GCM',
+      saltB64: toBase64(salt),
+      ivB64: toBase64(iv),
+      ciphertextB64: toBase64(new Uint8Array(cipherBuf)),
+    },
+    null,
+    2
+  );
+}
+async function decryptBackupJson(rawBackupText, password) {
+  if (!password) throw new Error('Please enter your backup password.');
+  const trimmed = String(rawBackupText || '').trim().replace(/^\uFEFF/, '');
+  let root;
+  try {
+    root = JSON.parse(trimmed);
+  } catch {
+    throw new Error('Selected file is not valid JSON backup.');
+  }
+  if (root?.schema !== BACKUP_SCHEMA) {
+    throw new Error('Selected file is not a valid CampusPulse encrypted account backup (.cpbackup).');
+  }
+  const iterations = Math.max(10000, Math.min(1000000, Number(root.iterations) || DEFAULT_ITERATIONS));
+  const salt = fromBase64(root.saltB64);
+  const iv = fromBase64(root.ivB64);
+  const ciphertext = fromBase64(root.ciphertextB64);
+  if (salt.length < 8 || iv.length !== 12 || ciphertext.length <= 16) {
+    throw new Error('Backup file metadata is corrupted.');
+  }
+
+  const key = await deriveAesGcmKey(password, salt, iterations, ['decrypt']);
+  try {
+    const plainBuf = await getSubtleCrypto().decrypt(
+      { name: 'AES-GCM', iv, tagLength: 128 },
+      key,
+      ciphertext
+    );
+    return new TextDecoder().decode(plainBuf);
+  } catch {
+    throw new Error('Incorrect password or corrupted backup file.');
+  }
+}
+
+
 // --- js/domain/exportUtils.js ---
 function escapeCsv(value) {
   const s = String(value ?? '');
@@ -1586,7 +1694,7 @@ function buildAttendanceCsv(user, subjects, logs) {
   }
   return lines.join('\n') + '\n';
 }
-function buildAppRecordJson(user, subjects, logs, holidays = [], appVersion = '2.6.0') {
+function buildAppRecordJson(user, subjects, logs, holidays = [], appVersion = '2.7.0') {
   const subjectsById = new Map(subjects.map((s) => [s.id, s]));
   const payload = {
     schema: 'campuspulse-record-v1',
@@ -1662,106 +1770,164 @@ function parseCsvLine(line) {
   out.push(cur);
   return out;
 }
+
+function parseRecordRoot(root, { allowEmpty = false } = {}) {
+  const rawSubs = Array.isArray(root?.subjects) ? root.subjects : [];
+  const rawLogs = Array.isArray(root?.logs) ? root.logs : [];
+  const rawHols = Array.isArray(root?.holidays) ? root.holidays : [];
+
+  const subjects = rawSubs
+    .map((item, idx) => {
+      const name = String(item?.name || '').trim();
+      if (!name) return null;
+      const code =
+        String(item?.code || '').trim().toUpperCase() ||
+        name.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8) ||
+        `SUB${idx + 1}`;
+      const thDays = Array.isArray(item?.scheduleDays)
+        ? Array.from(new Set(item.scheduleDays.map(Number).filter((d) => d >= 1 && d <= 6))).sort((a, b) => a - b)
+        : [1, 3, 5];
+      const prDays = Array.isArray(item?.practicalDays)
+        ? Array.from(new Set(item.practicalDays.map(Number).filter((d) => d >= 1 && d <= 6))).sort((a, b) => a - b)
+        : [];
+      const slots = Array.isArray(item?.timetableSlots)
+        ? item.timetableSlots
+            .map((sl) => {
+              const d = Number(sl.dayOfWeek ?? sl.d);
+              if (!Number.isFinite(d)) return null;
+              return {
+                dayOfWeek: Math.max(1, Math.min(6, d)),
+                timeRange: String(sl.timeRange ?? sl.t ?? '').trim(),
+                classType: classTypeFromCode(sl.classType ?? sl.c ?? 'theory').code,
+                room: String(sl.room ?? sl.r ?? '').trim(),
+              };
+            })
+            .filter(Boolean)
+        : [];
+      const hasPr = typeof item?.hasPractical === 'boolean' ? item.hasPractical : prDays.length > 0;
+      const hasTh = typeof item?.hasTheory === 'boolean' ? item.hasTheory : !hasPr || thDays.length > 0;
+      return {
+        code,
+        name,
+        instructor: String(item?.instructor || '').trim(),
+        targetPercent: normalizeTargetPercent(item?.targetPercent ?? 75),
+        colorHex: String(item?.colorHex || '').trim() || SubjectColorPalette[idx % SubjectColorPalette.length],
+        hasTheory: hasTh,
+        hasPractical: hasPr,
+        scheduleDays: hasTh ? thDays : [],
+        practicalDays: hasPr ? prDays : [],
+        timetableSlots: syncSlotsWithDays(slots, hasTh, hasTh ? thDays : [], hasPr, hasPr ? prDays : []),
+        baselineTheoryAttended: Math.max(0, Number(item?.baselineTheoryAttended) || 0),
+        baselineTheoryConducted: Math.max(0, Number(item?.baselineTheoryConducted) || 0),
+        baselinePracticalAttended: Math.max(0, Number(item?.baselinePracticalAttended) || 0),
+        baselinePracticalConducted: Math.max(0, Number(item?.baselinePracticalConducted) || 0),
+        isArchived: Boolean(item?.isArchived),
+      };
+    })
+    .filter(Boolean);
+
+  const logs = rawLogs
+    .map((l) => {
+      const subjectCode = String(l?.subjectCode || '').trim().toUpperCase();
+      const subjectName = String(l?.subjectName || '').trim();
+      const date = String(l?.date || '').trim();
+      if ((!subjectCode && !subjectName) || !isValidIsoDate(date)) return null;
+      const cType = classTypeFromCode(l?.classType || 'theory').code;
+      let st = statusFromCode(l?.status || 'present').code;
+      if (cType === ClassType.PRACTICAL.code && st === AttendanceStatus.EXTRA_CLASS.code) {
+        st = AttendanceStatus.PRESENT.code;
+      }
+      return {
+        subjectCode,
+        subjectName,
+        date,
+        classType: cType,
+        status: st,
+        note: String(l?.note || '').trim(),
+      };
+    })
+    .filter(Boolean);
+
+  const holidays = rawHols
+    .map((h) => {
+      const date = String(h?.date || '').trim();
+      const title = String(h?.title || '').trim();
+      if (!isValidIsoDate(date) || !title) return null;
+      return {
+        date,
+        title,
+        kind: holidayKindFromCode(h?.kind || 'custom').code,
+        isCustom: typeof h?.isCustom === 'boolean' ? h.isCustom : true,
+      };
+    })
+    .filter(Boolean);
+
+  if (!allowEmpty && !subjects.length && !logs.length) {
+    throw new Error('No subjects or attendance logs found in record file.');
+  }
+  return { schema: root?.schema || 'campuspulse-record-v1', subjects, logs, holidays };
+}
+function buildAccountBackupPayloadJson(rawUser, subjects, logs, holidays = [], appVersion = '2.7.0') {
+  const recordObj = JSON.parse(buildAppRecordJson(rawUser, subjects, logs, holidays, appVersion));
+  return JSON.stringify(
+    {
+      schema: 'campuspulse-account-payload-v1',
+      exportedAt: nowIsoTimestamp(),
+      account: {
+        name: rawUser.name,
+        email: rawUser.email,
+        rollNumber: rawUser.rollNumber || '',
+        college: rawUser.college || '',
+        semester: rawUser.semester || 'Semester 1',
+        defaultTargetPercent: normalizeTargetPercent(rawUser.defaultTargetPercent ?? 75),
+        holidayRegion: holidayRegionFromCode(rawUser.holidayRegion).code,
+        includeLocalHolidays: rawUser.includeLocalHolidays !== false,
+        passwordSalt: rawUser.passwordSalt,
+        passwordHash: rawUser.passwordHash,
+      },
+      record: recordObj,
+    },
+    null,
+    2
+  );
+}
+function parseAccountBackupPayload(decryptedJson) {
+  const trimmed = String(decryptedJson || '').trim().replace(/^\uFEFF/, '');
+  const root = JSON.parse(trimmed);
+  const acc = root?.account;
+  if (!acc) throw new Error('Backup is missing account credentials.');
+  const email = String(acc.email || '').trim().toLowerCase();
+  const name = String(acc.name || '').trim();
+  const passwordSalt = String(acc.passwordSalt || '').trim();
+  const passwordHash = String(acc.passwordHash || '').trim();
+  if (!email || !name || !passwordSalt || !passwordHash) {
+    throw new Error('Backup account credentials are incomplete.');
+  }
+  const account = {
+    name,
+    email,
+    rollNumber: String(acc.rollNumber || '').trim(),
+    college: String(acc.college || '').trim(),
+    semester: String(acc.semester || '').trim() || 'Semester 1',
+    defaultTargetPercent: normalizeTargetPercent(acc.defaultTargetPercent ?? 75),
+    holidayRegion: holidayRegionFromCode(acc.holidayRegion).code,
+    includeLocalHolidays: typeof acc.includeLocalHolidays === 'boolean' ? acc.includeLocalHolidays : true,
+    passwordSalt,
+    passwordHash,
+  };
+  const recRoot = root?.record;
+  if (!recRoot) throw new Error('Backup is missing record data.');
+  return {
+    account,
+    record: parseRecordRoot(recRoot, { allowEmpty: true }),
+  };
+}
 function parseRecordInput(rawText) {
   const trimmed = String(rawText || '').trim().replace(/^\uFEFF/, '');
   if (!trimmed) throw new Error('Selected file is empty.');
 
   if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
-    const root = JSON.parse(trimmed);
-    const rawSubs = Array.isArray(root?.subjects) ? root.subjects : [];
-    const rawLogs = Array.isArray(root?.logs) ? root.logs : [];
-    const rawHols = Array.isArray(root?.holidays) ? root.holidays : [];
-
-    const subjects = rawSubs
-      .map((item, idx) => {
-        const name = String(item?.name || '').trim();
-        if (!name) return null;
-        const code =
-          String(item?.code || '').trim().toUpperCase() ||
-          name.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8) ||
-          `SUB${idx + 1}`;
-        const thDays = Array.isArray(item?.scheduleDays)
-          ? Array.from(new Set(item.scheduleDays.map(Number).filter((d) => d >= 1 && d <= 6))).sort((a, b) => a - b)
-          : [1, 3, 5];
-        const prDays = Array.isArray(item?.practicalDays)
-          ? Array.from(new Set(item.practicalDays.map(Number).filter((d) => d >= 1 && d <= 6))).sort((a, b) => a - b)
-          : [];
-        const slots = Array.isArray(item?.timetableSlots)
-          ? item.timetableSlots
-              .map((sl) => {
-                const d = Number(sl.dayOfWeek ?? sl.d);
-                if (!Number.isFinite(d)) return null;
-                return {
-                  dayOfWeek: Math.max(1, Math.min(6, d)),
-                  timeRange: String(sl.timeRange ?? sl.t ?? '').trim(),
-                  classType: classTypeFromCode(sl.classType ?? sl.c ?? 'theory').code,
-                  room: String(sl.room ?? sl.r ?? '').trim(),
-                };
-              })
-              .filter(Boolean)
-          : [];
-        const hasPr = typeof item?.hasPractical === 'boolean' ? item.hasPractical : prDays.length > 0;
-        const hasTh = typeof item?.hasTheory === 'boolean' ? item.hasTheory : !hasPr || thDays.length > 0;
-        return {
-          code,
-          name,
-          instructor: String(item?.instructor || '').trim(),
-          targetPercent: normalizeTargetPercent(item?.targetPercent ?? 75),
-          colorHex: String(item?.colorHex || '').trim() || SubjectColorPalette[idx % SubjectColorPalette.length],
-          hasTheory: hasTh,
-          hasPractical: hasPr,
-          scheduleDays: hasTh ? thDays : [],
-          practicalDays: hasPr ? prDays : [],
-          timetableSlots: syncSlotsWithDays(slots, hasTh, hasTh ? thDays : [], hasPr, hasPr ? prDays : []),
-          baselineTheoryAttended: Math.max(0, Number(item?.baselineTheoryAttended) || 0),
-          baselineTheoryConducted: Math.max(0, Number(item?.baselineTheoryConducted) || 0),
-          baselinePracticalAttended: Math.max(0, Number(item?.baselinePracticalAttended) || 0),
-          baselinePracticalConducted: Math.max(0, Number(item?.baselinePracticalConducted) || 0),
-          isArchived: Boolean(item?.isArchived),
-        };
-      })
-      .filter(Boolean);
-
-    const logs = rawLogs
-      .map((l) => {
-        const subjectCode = String(l?.subjectCode || '').trim().toUpperCase();
-        const subjectName = String(l?.subjectName || '').trim();
-        const date = String(l?.date || '').trim();
-        if ((!subjectCode && !subjectName) || !isValidIsoDate(date)) return null;
-        const cType = classTypeFromCode(l?.classType || 'theory').code;
-        let st = statusFromCode(l?.status || 'present').code;
-        if (cType === ClassType.PRACTICAL.code && st === AttendanceStatus.EXTRA_CLASS.code) {
-          st = AttendanceStatus.PRESENT.code;
-        }
-        return {
-          subjectCode,
-          subjectName,
-          date,
-          classType: cType,
-          status: st,
-          note: String(l?.note || '').trim(),
-        };
-      })
-      .filter(Boolean);
-
-    const holidays = rawHols
-      .map((h) => {
-        const date = String(h?.date || '').trim();
-        const title = String(h?.title || '').trim();
-        if (!isValidIsoDate(date) || !title) return null;
-        return {
-          date,
-          title,
-          kind: holidayKindFromCode(h?.kind || 'custom').code,
-          isCustom: typeof h?.isCustom === 'boolean' ? h.isCustom : true,
-        };
-      })
-      .filter(Boolean);
-
-    if (!subjects.length && !logs.length) {
-      throw new Error('No subjects or attendance logs found in record file.');
-    }
-    return { schema: root?.schema || 'campuspulse-record-v1', subjects, logs, holidays };
+    return parseRecordRoot(JSON.parse(trimmed), { allowEmpty: false });
   }
 
   // Fallback CSV import for older CampusPulse CSV spreadsheets
@@ -1833,6 +1999,7 @@ function parseRecordInput(rawText) {
 
 
 // --- js/data/store.js ---
+
 
 
 
@@ -2577,7 +2744,7 @@ class CampusStore {
     return buildAttendanceCsv(this.state.user, this.state.subjects, this.state.logs);
   }
 
-  buildRecordExport(appVersion = '2.6.0') {
+  buildRecordExport(appVersion = '2.7.0') {
     if (!this.state.user) return '';
     return buildAppRecordJson(
       this.state.user,
@@ -2732,6 +2899,81 @@ class CampusStore {
         : `Imported ${importedSubjects} subject${importedSubjects === 1 ? '' : 's'} & ${importedLogs} log${importedLogs === 1 ? '' : 's'}`
     );
     return { subjects: importedSubjects, logs: importedLogs };
+  }
+
+  async exportEncryptedAccountBackup(password, appVersion = '2.7.0') {
+    if (!this.state.user) throw new Error('Sign in first to export your encrypted account backup.');
+    const rawUser = this.db.users.find((u) => u.id === this.state.user.id);
+    if (!rawUser) throw new Error('Account credentials not found.');
+    const ok = await verifyPassword(password, rawUser.passwordSalt, rawUser.passwordHash);
+    if (!ok) {
+      throw new Error('Incorrect password. Enter your current login password to lock this backup.');
+    }
+    const uid = rawUser.id;
+    const subjects = this.db.subjects.filter((s) => s.userId === uid);
+    const subIds = new Set(subjects.map((s) => s.id));
+    const logs = this.db.logs.filter((l) => subIds.has(l.subjectId));
+    const holidays = this.db.holidays.filter((h) => h.userId === uid);
+    const payloadJson = buildAccountBackupPayloadJson(rawUser, subjects, logs, holidays, appVersion);
+    return encryptBackupJson(payloadJson, password);
+  }
+
+  async restoreEncryptedAccountBackup(rawBackupText, password, rememberMe = true) {
+    const decrypted = await decryptBackupJson(rawBackupText, password);
+    const { account, record } = parseAccountBackupPayload(decrypted);
+    const valid = await verifyPassword(password, account.passwordSalt, account.passwordHash);
+    if (!valid) {
+      throw new Error('Password unlocked the file, but did not match stored credentials.');
+    }
+
+    const now = nowIsoTimestamp();
+    let userRow = this.db.users.find((u) => u.email === account.email);
+    if (userRow) {
+      userRow.name = account.name;
+      userRow.rollNumber = account.rollNumber;
+      userRow.college = account.college;
+      userRow.semester = account.semester;
+      userRow.passwordSalt = account.passwordSalt;
+      userRow.passwordHash = account.passwordHash;
+      userRow.defaultTargetPercent = account.defaultTargetPercent;
+      userRow.holidayRegion = account.holidayRegion;
+      userRow.includeLocalHolidays = account.includeLocalHolidays;
+    } else {
+      userRow = {
+        id: this._allocId(),
+        name: account.name,
+        email: account.email,
+        rollNumber: account.rollNumber,
+        college: account.college,
+        semester: account.semester,
+        passwordSalt: account.passwordSalt,
+        passwordHash: account.passwordHash,
+        defaultTargetPercent: account.defaultTargetPercent,
+        holidayRegion: account.holidayRegion,
+        includeLocalHolidays: account.includeLocalHolidays,
+        lastHolidaySync: '',
+        createdAt: now,
+      };
+      this.db.users.push(userRow);
+    }
+
+    const hasHolidays = this.db.holidays.some((h) => h.userId === userRow.id);
+    if (!hasHolidays) {
+      for (const h of fallbackNationalHolidays(account.holidayRegion, userRow.id, account.includeLocalHolidays)) {
+        this.db.holidays.push({ ...h, id: this._allocId(), userId: userRow.id });
+      }
+    }
+
+    this._saveSession(userRow.id, rememberMe);
+    this._hydrateUser(userRow);
+    if (record.subjects.length || record.logs.length || record.holidays.length) {
+      this.importAppRecord(record, 'replace_all');
+    } else {
+      this._saveDb();
+      this._refreshCurrentUser();
+    }
+    this.showToast(`Account & attendance restored for ${userRow.name}`);
+    return this.state.user;
   }
 }
 
@@ -3195,10 +3437,52 @@ function openAddHolidayModal(modalRoot, { initialDate = todayIso(), onSave }) {
     };
   });
 }
+function openPasswordPromptModal(
+  modalRoot,
+  { title, subtitle, confirmLabel = 'Continue', onSubmit }
+) {
+  const html = `
+    <div class="row-between">
+      <h2 class="h2">${escapeHtml(title)}</h2>
+      <button type="button" class="icon-btn" id="mClose" style="transform:rotate(45deg)">${icon('plus', 18)}</button>
+    </div>
+    <p class="muted" style="margin:0">${escapeHtml(subtitle)}</p>
+    <div class="field">
+      <label>Account Password</label>
+      <input type="password" class="input" id="pwPromptInput" placeholder="Enter your password" autocomplete="current-password"/>
+    </div>
+    <div id="pwPromptErr" class="micro" style="color:var(--red)"></div>
+    <button type="button" class="btn btn-primary btn-block" id="pwPromptConfirm">${escapeHtml(confirmLabel)}</button>
+  `;
+  openModal(modalRoot, html, (sheet, close) => {
+    const input = sheet.querySelector('#pwPromptInput');
+    const btn = sheet.querySelector('#pwPromptConfirm');
+    const err = sheet.querySelector('#pwPromptErr');
+    sheet.querySelector('#mClose').onclick = close;
+    btn.onclick = async () => {
+      const pw = input.value;
+      if (!pw) {
+        err.textContent = 'Please enter your password.';
+        return;
+      }
+      err.textContent = '';
+      btn.disabled = true;
+      btn.textContent = 'Working...';
+      try {
+        await onSubmit(pw);
+        close();
+      } catch (e) {
+        err.textContent = e.message || 'Operation failed.';
+        btn.disabled = false;
+        btn.textContent = confirmLabel;
+      }
+    };
+  });
+}
 
 
 // --- js/ui/loginView.js ---
-function renderLoginView(root, { store, state }) {
+function renderLoginView(root, modalRoot, { store, state }) {
   let mode = state?.hasRegisteredAccounts ? 'login' : 'register';
   let busy = false;
   let errorMsg = '';
@@ -3253,6 +3537,10 @@ function renderLoginView(root, { store, state }) {
           <button type="button" class="btn btn-primary btn-block" id="authSubmit" ${busy ? 'disabled' : ''}>
             ${busy ? 'Please wait...' : mode === 'login' ? 'Sign In' : 'Create Student Account'}
           </button>
+          <input type="file" id="restoreBackupFile" accept=".cpbackup,.json,application/octet-stream,application/json,text/plain" hidden/>
+          <button type="button" class="btn btn-outline btn-block" id="restoreBackupBtn">
+            ${icon('upload', 15)} Restore Account Backup (.cpbackup)
+          </button>
         </div>
 
         <p class="micro" style="text-align:center">
@@ -3296,6 +3584,28 @@ function renderLoginView(root, { store, state }) {
         busy = false;
         render();
       }
+    };
+
+    const backupInput = root.querySelector('#restoreBackupFile');
+    root.querySelector('#restoreBackupBtn').onclick = () => backupInput.click();
+    backupInput.onchange = async (e) => {
+      const file = e.target.files?.[0];
+      backupInput.value = '';
+      if (!file) return;
+      const text = await file.text();
+      if (!isEncryptedBackup(text)) {
+        errorMsg = 'Please select a valid encrypted .cpbackup file.';
+        render();
+        return;
+      }
+      openPasswordPromptModal(modalRoot, {
+        title: 'Unlock Account Backup',
+        subtitle: 'Enter the password used when this .cpbackup file was created to restore your login & data.',
+        confirmLabel: 'Unlock & Restore',
+        onSubmit: async (password) => {
+          await store.restoreEncryptedAccountBackup(text, password, true);
+        },
+      });
     };
   };
 
@@ -4635,6 +4945,8 @@ function renderProfileView(
     onSaveRecord,
     onShareRecord,
     onImportRecord,
+    onExportEncryptedBackup,
+    onRestoreEncryptedBackup,
     onClearWorkspace,
     onChangeTheme,
     onLogout,
@@ -4738,18 +5050,21 @@ function renderProfileView(
     <div class="card col" style="gap:10px">
       <div class="h3">App Record & Data</div>
       <div class="muted">${state.logs.length} logged sessions across ${state.subjects.length} subjects.</div>
-      <input type="file" id="pImportFile" accept=".json,.csv,application/json,text/csv,text/plain" hidden/>
+      <input type="file" id="pImportFile" accept=".json,.csv,.cpbackup,application/json,text/csv,text/plain,application/octet-stream" hidden/>
       <div class="grid-2">
         <button type="button" class="btn btn-outline btn-sm" id="pExportRecordBtn">${icon('download', 15)} Export Record</button>
         <button type="button" class="btn btn-primary btn-sm" id="pImportRecordBtn">${icon('upload', 15)} Import Record</button>
       </div>
+      <div class="divider"></div>
+      <button type="button" class="btn btn-outline btn-sm btn-block" id="pExportBackupBtn">${icon('lock', 15)} Encrypted Account Backup (.cpbackup)</button>
+      <div class="micro">Locks your login email, password &amp; all data with AES-256 encryption so you can sign right back in anywhere (APK ↔ Web).</div>
       <div id="pRecordErr" class="micro" style="color:var(--red)"></div>
     </div>
 
     <div class="card card-primary-soft col" style="gap:8px">
       <div class="row-between">
         <span class="h3">About & Developer</span>
-        <span class="micro" style="color:var(--primary);font-weight:700">v2.6.0</span>
+        <span class="micro" style="color:var(--primary);font-weight:700">v2.7.0</span>
       </div>
       <div class="micro">CampusPulse · Universal Student Edition</div>
       <div class="divider"></div>
@@ -4800,6 +5115,33 @@ function renderProfileView(
       }
     );
   };
+  container.querySelector('#pExportBackupBtn').onclick = () => {
+    openModal(
+      modalRoot,
+      `
+      <div class="row-between"><h2 class="h2">Encrypted Account Backup</h2><button type="button" class="icon-btn" id="mClose" style="transform:rotate(45deg)">${icon('plus', 18)}</button></div>
+      <p class="muted" style="margin:0">Creates an AES-256 encrypted <code>.cpbackup</code> file holding your login credentials, profile, subjects, logs &amp; holidays.</p>
+      <div class="col" style="gap:8px">
+        <button type="button" class="btn btn-primary btn-block" id="bkShareBtn">${icon('share', 16)} Share Backup (.cpbackup)</button>
+        <button type="button" class="btn btn-outline btn-block" id="bkSaveBtn">${icon('download', 16)} Save to Device (.cpbackup)</button>
+      </div>
+    `,
+      (sheet, close) => {
+        const askPwAndRun = (mode) => {
+          close();
+          openPasswordPromptModal(modalRoot, {
+            title: 'Lock Encrypted Backup',
+            subtitle: 'Enter your current login password to verify identity and encrypt this backup.',
+            confirmLabel: mode === 'share' ? 'Encrypt & Share' : 'Encrypt & Save',
+            onSubmit: async (pw) => onExportEncryptedBackup(pw, mode),
+          });
+        };
+        sheet.querySelector('#mClose').onclick = close;
+        sheet.querySelector('#bkShareBtn').onclick = () => askPwAndRun('share');
+        sheet.querySelector('#bkSaveBtn').onclick = () => askPwAndRun('save');
+      }
+    );
+  };
   const fileInput = container.querySelector('#pImportFile');
   container.querySelector('#pImportRecordBtn').onclick = () => fileInput.click();
   fileInput.onchange = async (e) => {
@@ -4810,6 +5152,15 @@ function renderProfileView(
     if (!file) return;
     try {
       const text = await file.text();
+      if (isEncryptedBackup(text)) {
+        openPasswordPromptModal(modalRoot, {
+          title: 'Unlock Account Backup',
+          subtitle: 'Enter the password used when this .cpbackup file was created to restore login & attendance.',
+          confirmLabel: 'Unlock & Restore',
+          onSubmit: async (pw) => onRestoreEncryptedBackup(text, pw),
+        });
+        return;
+      }
       const record = parseRecordInput(text);
       openModal(
         modalRoot,
@@ -4973,7 +5324,7 @@ function renderProfileView(
 
 
 const THEME_KEY = 'campuspulse_theme_mode';
-const WEB_VERSION_CODE = 11;
+const WEB_VERSION_CODE = 12;
 
 function applyTheme(mode) {
   const root = document.documentElement;
@@ -5106,7 +5457,7 @@ async function boot() {
           }
         );
       } else if (!silent) {
-        store.showToast(`You are on latest v2.6.0`);
+        store.showToast(`You are on latest v2.7.0`);
       }
     } catch {
       if (!silent) store.showToast('Unable to check updates');
@@ -5122,7 +5473,7 @@ async function boot() {
       navState.activeSubjectId = null;
       navState.showingImport = false;
       navState.showingWeeklyTimetable = false;
-      renderLoginView(appRoot, { store, state });
+      renderLoginView(appRoot, modalRoot, { store, state });
       return;
     }
 
@@ -5305,12 +5656,12 @@ async function boot() {
         onCheckForUpdate: () => checkForUpdate({ silent: false }),
         onSyncHolidays: () => store.syncHolidays({ silent: false }),
         onSaveRecord: () => {
-          const json = store.buildRecordExport('2.6.0');
+          const json = store.buildRecordExport('2.7.0');
           downloadFile(`campuspulse_record_${todayIso()}.json`, json, 'application/json');
           store.showToast('App record saved');
         },
         onShareRecord: async () => {
-          const json = store.buildRecordExport('2.6.0');
+          const json = store.buildRecordExport('2.7.0');
           const fileName = `campuspulse_record_${todayIso()}.json`;
           if (navigator.share) {
             try {
@@ -5329,6 +5680,27 @@ async function boot() {
           store.showToast('App record exported');
         },
         onImportRecord: (record, mode) => store.importAppRecord(record, mode),
+        onExportEncryptedBackup: async (password, mode) => {
+          const cipherJson = await store.exportEncryptedAccountBackup(password, '2.7.0');
+          const fileName = `campuspulse-account-${todayIso()}.cpbackup`;
+          if (mode === 'share' && navigator.share) {
+            try {
+              const file = new File([cipherJson], fileName, { type: 'application/octet-stream' });
+              if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                await navigator.share({ title: 'CampusPulse Encrypted Account Backup', files: [file] });
+                store.showToast('Encrypted backup shared');
+                return;
+              }
+              await navigator.share({ title: 'CampusPulse Encrypted Account Backup', text: cipherJson });
+              return;
+            } catch {
+              // Fall back to direct file download
+            }
+          }
+          downloadFile(fileName, cipherJson, 'application/octet-stream');
+          store.showToast('Encrypted backup saved (.cpbackup)');
+        },
+        onRestoreEncryptedBackup: (rawText, password) => store.restoreEncryptedAccountBackup(rawText, password, true),
         onClearWorkspace: () => store.clearWorkspace(),
         onChangeTheme: (mode) => {
           themeMode = mode;

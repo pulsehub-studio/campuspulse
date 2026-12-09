@@ -1,7 +1,8 @@
+import { isEncryptedBackup } from '../domain/accountBackup.js';
 import { HolidayRegion } from '../domain/models.js';
 import { parseRecordInput } from '../domain/exportUtils.js';
 import { icon } from '../icons.js';
-import { escapeHtml, openModal } from './components.js';
+import { escapeHtml, openModal, openPasswordPromptModal } from './components.js';
 
 export function renderProfileView(
   container,
@@ -18,6 +19,8 @@ export function renderProfileView(
     onSaveRecord,
     onShareRecord,
     onImportRecord,
+    onExportEncryptedBackup,
+    onRestoreEncryptedBackup,
     onClearWorkspace,
     onChangeTheme,
     onLogout,
@@ -121,18 +124,21 @@ export function renderProfileView(
     <div class="card col" style="gap:10px">
       <div class="h3">App Record & Data</div>
       <div class="muted">${state.logs.length} logged sessions across ${state.subjects.length} subjects.</div>
-      <input type="file" id="pImportFile" accept=".json,.csv,application/json,text/csv,text/plain" hidden/>
+      <input type="file" id="pImportFile" accept=".json,.csv,.cpbackup,application/json,text/csv,text/plain,application/octet-stream" hidden/>
       <div class="grid-2">
         <button type="button" class="btn btn-outline btn-sm" id="pExportRecordBtn">${icon('download', 15)} Export Record</button>
         <button type="button" class="btn btn-primary btn-sm" id="pImportRecordBtn">${icon('upload', 15)} Import Record</button>
       </div>
+      <div class="divider"></div>
+      <button type="button" class="btn btn-outline btn-sm btn-block" id="pExportBackupBtn">${icon('lock', 15)} Encrypted Account Backup (.cpbackup)</button>
+      <div class="micro">Locks your login email, password &amp; all data with AES-256 encryption so you can sign right back in anywhere (APK ↔ Web).</div>
       <div id="pRecordErr" class="micro" style="color:var(--red)"></div>
     </div>
 
     <div class="card card-primary-soft col" style="gap:8px">
       <div class="row-between">
         <span class="h3">About & Developer</span>
-        <span class="micro" style="color:var(--primary);font-weight:700">v2.6.0</span>
+        <span class="micro" style="color:var(--primary);font-weight:700">v2.7.0</span>
       </div>
       <div class="micro">CampusPulse · Universal Student Edition</div>
       <div class="divider"></div>
@@ -183,6 +189,33 @@ export function renderProfileView(
       }
     );
   };
+  container.querySelector('#pExportBackupBtn').onclick = () => {
+    openModal(
+      modalRoot,
+      `
+      <div class="row-between"><h2 class="h2">Encrypted Account Backup</h2><button type="button" class="icon-btn" id="mClose" style="transform:rotate(45deg)">${icon('plus', 18)}</button></div>
+      <p class="muted" style="margin:0">Creates an AES-256 encrypted <code>.cpbackup</code> file holding your login credentials, profile, subjects, logs &amp; holidays.</p>
+      <div class="col" style="gap:8px">
+        <button type="button" class="btn btn-primary btn-block" id="bkShareBtn">${icon('share', 16)} Share Backup (.cpbackup)</button>
+        <button type="button" class="btn btn-outline btn-block" id="bkSaveBtn">${icon('download', 16)} Save to Device (.cpbackup)</button>
+      </div>
+    `,
+      (sheet, close) => {
+        const askPwAndRun = (mode) => {
+          close();
+          openPasswordPromptModal(modalRoot, {
+            title: 'Lock Encrypted Backup',
+            subtitle: 'Enter your current login password to verify identity and encrypt this backup.',
+            confirmLabel: mode === 'share' ? 'Encrypt & Share' : 'Encrypt & Save',
+            onSubmit: async (pw) => onExportEncryptedBackup(pw, mode),
+          });
+        };
+        sheet.querySelector('#mClose').onclick = close;
+        sheet.querySelector('#bkShareBtn').onclick = () => askPwAndRun('share');
+        sheet.querySelector('#bkSaveBtn').onclick = () => askPwAndRun('save');
+      }
+    );
+  };
   const fileInput = container.querySelector('#pImportFile');
   container.querySelector('#pImportRecordBtn').onclick = () => fileInput.click();
   fileInput.onchange = async (e) => {
@@ -193,6 +226,15 @@ export function renderProfileView(
     if (!file) return;
     try {
       const text = await file.text();
+      if (isEncryptedBackup(text)) {
+        openPasswordPromptModal(modalRoot, {
+          title: 'Unlock Account Backup',
+          subtitle: 'Enter the password used when this .cpbackup file was created to restore login & attendance.',
+          confirmLabel: 'Unlock & Restore',
+          onSubmit: async (pw) => onRestoreEncryptedBackup(text, pw),
+        });
+        return;
+      }
       const record = parseRecordInput(text);
       openModal(
         modalRoot,

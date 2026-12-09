@@ -15,6 +15,7 @@ import {
   isValidIsoDate,
   parseIsoDate,
 } from '../src/js/domain/dateUtils.js';
+import { isEncryptedBackup } from '../src/js/domain/accountBackup.js';
 import { buildAppRecordJson, buildAttendanceCsv, escapeCsv, parseRecordInput } from '../src/js/domain/exportUtils.js';
 import { isSunday, mergeHolidays, parseIcsHolidays, westernOdishaLocalHolidays } from '../src/js/domain/holidaySyncService.js';
 import { AttendanceStatus, ClassType, StatusBand, statusesForClassType } from '../src/js/domain/models.js';
@@ -255,4 +256,28 @@ test('CampusStore: zero preloaded accounts/subjects, quickMark updates in place,
   });
   const pr99 = store.getViewState().subjects.find((s) => s.code === 'PR99');
   assert.deepEqual(pr99.practicalDays, []);
+
+  // Encrypted Account Backup (.cpbackup): lock with password -> verify ciphertext -> restore into a fresh store -> log back in!
+  const backupBlob = await store.exportEncryptedAccountBackup('password123', '2.7.0');
+  assert.equal(isEncryptedBackup(backupBlob), true);
+  assert.equal(backupBlob.includes('rohan@college.edu'), false);
+
+  await assert.rejects(() => store.exportEncryptedAccountBackup('wrongpass', '2.7.0'));
+
+  const freshStore = new CampusStore();
+  await freshStore.init();
+  assert.equal(freshStore.getViewState().hasRegisteredAccounts, false);
+
+  await assert.rejects(() => freshStore.restoreEncryptedAccountBackup(backupBlob, 'wrongpass'));
+
+  const restoredUser = await freshStore.restoreEncryptedAccountBackup(backupBlob, 'password123', true);
+  assert.equal(restoredUser.email, 'rohan@college.edu');
+  assert.equal(freshStore.getViewState().subjects.length, 3);
+  assert.ok(freshStore.getViewState().logs.length >= 2);
+
+  // Signing out and logging back in with the original ID & password must work seamlessly
+  freshStore.logout();
+  assert.equal(freshStore.getViewState().user, null);
+  const relogged = await freshStore.login('rohan@college.edu', 'password123', true);
+  assert.equal(relogged.email, 'rohan@college.edu');
 });

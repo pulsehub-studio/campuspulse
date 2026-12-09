@@ -1,8 +1,8 @@
 {
-  "latestVersionCode": 11,
-  "latestVersionName": "2.6.0",
-  "apkUrl": "https://github.com/pulsehub-studio/campuspulse/releases/latest/download/CampusPulse-v2.6.0.apk",
-  "releaseNotes": "CampusPulse v2.6.0: Security-hardened Release APK (R8 shrunk, release-key signed, HTTPS-only, removed background APK installer permission), fixed Practical days & swap edge cases, and hardened CSV import.",
+  "latestVersionCode": 12,
+  "latestVersionName": "2.7.0",
+  "apkUrl": "https://github.com/pulsehub-studio/campuspulse/releases/latest/download/CampusPulse-v2.7.0.apk",
+  "releaseNotes": "CampusPulse v2.7.0: Buttery-smooth swipeable tabs & spring screen transitions on Android APK, plus AES-256 encrypted Account Backup (.cpbackup) to restore your exact login credentials & attendance across APK reinstalls and Web PWA.",
   "forceUpdate": false,
-  "updatedAt": "2026-12-08"
+  "updatedAt": "2026-12-09"
 }

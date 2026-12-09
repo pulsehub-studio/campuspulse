@@ -6,6 +6,7 @@ import {
   SubjectColorPalette,
   classTypeFromCode,
   holidayKindFromCode,
+  holidayRegionFromCode,
   statusFromCode,
 } from './models.js';
 import { syncSlotsWithDays } from './timetableImporter.js';
@@ -45,7 +46,7 @@ export function buildAttendanceCsv(user, subjects, logs) {
   return lines.join('\n') + '\n';
 }
 
-export function buildAppRecordJson(user, subjects, logs, holidays = [], appVersion = '2.6.0') {
+export function buildAppRecordJson(user, subjects, logs, holidays = [], appVersion = '2.7.0') {
   const subjectsById = new Map(subjects.map((s) => [s.id, s]));
   const payload = {
     schema: 'campuspulse-record-v1',
@@ -122,106 +123,166 @@ function parseCsvLine(line) {
   return out;
 }
 
+function parseRecordRoot(root, { allowEmpty = false } = {}) {
+  const rawSubs = Array.isArray(root?.subjects) ? root.subjects : [];
+  const rawLogs = Array.isArray(root?.logs) ? root.logs : [];
+  const rawHols = Array.isArray(root?.holidays) ? root.holidays : [];
+
+  const subjects = rawSubs
+    .map((item, idx) => {
+      const name = String(item?.name || '').trim();
+      if (!name) return null;
+      const code =
+        String(item?.code || '').trim().toUpperCase() ||
+        name.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8) ||
+        `SUB${idx + 1}`;
+      const thDays = Array.isArray(item?.scheduleDays)
+        ? Array.from(new Set(item.scheduleDays.map(Number).filter((d) => d >= 1 && d <= 6))).sort((a, b) => a - b)
+        : [1, 3, 5];
+      const prDays = Array.isArray(item?.practicalDays)
+        ? Array.from(new Set(item.practicalDays.map(Number).filter((d) => d >= 1 && d <= 6))).sort((a, b) => a - b)
+        : [];
+      const slots = Array.isArray(item?.timetableSlots)
+        ? item.timetableSlots
+            .map((sl) => {
+              const d = Number(sl.dayOfWeek ?? sl.d);
+              if (!Number.isFinite(d)) return null;
+              return {
+                dayOfWeek: Math.max(1, Math.min(6, d)),
+                timeRange: String(sl.timeRange ?? sl.t ?? '').trim(),
+                classType: classTypeFromCode(sl.classType ?? sl.c ?? 'theory').code,
+                room: String(sl.room ?? sl.r ?? '').trim(),
+              };
+            })
+            .filter(Boolean)
+        : [];
+      const hasPr = typeof item?.hasPractical === 'boolean' ? item.hasPractical : prDays.length > 0;
+      const hasTh = typeof item?.hasTheory === 'boolean' ? item.hasTheory : !hasPr || thDays.length > 0;
+      return {
+        code,
+        name,
+        instructor: String(item?.instructor || '').trim(),
+        targetPercent: normalizeTargetPercent(item?.targetPercent ?? 75),
+        colorHex: String(item?.colorHex || '').trim() || SubjectColorPalette[idx % SubjectColorPalette.length],
+        hasTheory: hasTh,
+        hasPractical: hasPr,
+        scheduleDays: hasTh ? thDays : [],
+        practicalDays: hasPr ? prDays : [],
+        timetableSlots: syncSlotsWithDays(slots, hasTh, hasTh ? thDays : [], hasPr, hasPr ? prDays : []),
+        baselineTheoryAttended: Math.max(0, Number(item?.baselineTheoryAttended) || 0),
+        baselineTheoryConducted: Math.max(0, Number(item?.baselineTheoryConducted) || 0),
+        baselinePracticalAttended: Math.max(0, Number(item?.baselinePracticalAttended) || 0),
+        baselinePracticalConducted: Math.max(0, Number(item?.baselinePracticalConducted) || 0),
+        isArchived: Boolean(item?.isArchived),
+      };
+    })
+    .filter(Boolean);
+
+  const logs = rawLogs
+    .map((l) => {
+      const subjectCode = String(l?.subjectCode || '').trim().toUpperCase();
+      const subjectName = String(l?.subjectName || '').trim();
+      const date = String(l?.date || '').trim();
+      if ((!subjectCode && !subjectName) || !isValidIsoDate(date)) return null;
+      const cType = classTypeFromCode(l?.classType || 'theory').code;
+      let st = statusFromCode(l?.status || 'present').code;
+      if (cType === ClassType.PRACTICAL.code && st === AttendanceStatus.EXTRA_CLASS.code) {
+        st = AttendanceStatus.PRESENT.code;
+      }
+      return {
+        subjectCode,
+        subjectName,
+        date,
+        classType: cType,
+        status: st,
+        note: String(l?.note || '').trim(),
+      };
+    })
+    .filter(Boolean);
+
+  const holidays = rawHols
+    .map((h) => {
+      const date = String(h?.date || '').trim();
+      const title = String(h?.title || '').trim();
+      if (!isValidIsoDate(date) || !title) return null;
+      return {
+        date,
+        title,
+        kind: holidayKindFromCode(h?.kind || 'custom').code,
+        isCustom: typeof h?.isCustom === 'boolean' ? h.isCustom : true,
+      };
+    })
+    .filter(Boolean);
+
+  if (!allowEmpty && !subjects.length && !logs.length) {
+    throw new Error('No subjects or attendance logs found in record file.');
+  }
+  return { schema: root?.schema || 'campuspulse-record-v1', subjects, logs, holidays };
+}
+
+export function buildAccountBackupPayloadJson(rawUser, subjects, logs, holidays = [], appVersion = '2.7.0') {
+  const recordObj = JSON.parse(buildAppRecordJson(rawUser, subjects, logs, holidays, appVersion));
+  return JSON.stringify(
+    {
+      schema: 'campuspulse-account-payload-v1',
+      exportedAt: nowIsoTimestamp(),
+      account: {
+        name: rawUser.name,
+        email: rawUser.email,
+        rollNumber: rawUser.rollNumber || '',
+        college: rawUser.college || '',
+        semester: rawUser.semester || 'Semester 1',
+        defaultTargetPercent: normalizeTargetPercent(rawUser.defaultTargetPercent ?? 75),
+        holidayRegion: holidayRegionFromCode(rawUser.holidayRegion).code,
+        includeLocalHolidays: rawUser.includeLocalHolidays !== false,
+        passwordSalt: rawUser.passwordSalt,
+        passwordHash: rawUser.passwordHash,
+      },
+      record: recordObj,
+    },
+    null,
+    2
+  );
+}
+
+export function parseAccountBackupPayload(decryptedJson) {
+  const trimmed = String(decryptedJson || '').trim().replace(/^\uFEFF/, '');
+  const root = JSON.parse(trimmed);
+  const acc = root?.account;
+  if (!acc) throw new Error('Backup is missing account credentials.');
+  const email = String(acc.email || '').trim().toLowerCase();
+  const name = String(acc.name || '').trim();
+  const passwordSalt = String(acc.passwordSalt || '').trim();
+  const passwordHash = String(acc.passwordHash || '').trim();
+  if (!email || !name || !passwordSalt || !passwordHash) {
+    throw new Error('Backup account credentials are incomplete.');
+  }
+  const account = {
+    name,
+    email,
+    rollNumber: String(acc.rollNumber || '').trim(),
+    college: String(acc.college || '').trim(),
+    semester: String(acc.semester || '').trim() || 'Semester 1',
+    defaultTargetPercent: normalizeTargetPercent(acc.defaultTargetPercent ?? 75),
+    holidayRegion: holidayRegionFromCode(acc.holidayRegion).code,
+    includeLocalHolidays: typeof acc.includeLocalHolidays === 'boolean' ? acc.includeLocalHolidays : true,
+    passwordSalt,
+    passwordHash,
+  };
+  const recRoot = root?.record;
+  if (!recRoot) throw new Error('Backup is missing record data.');
+  return {
+    account,
+    record: parseRecordRoot(recRoot, { allowEmpty: true }),
+  };
+}
+
 export function parseRecordInput(rawText) {
   const trimmed = String(rawText || '').trim().replace(/^\uFEFF/, '');
   if (!trimmed) throw new Error('Selected file is empty.');
 
   if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
-    const root = JSON.parse(trimmed);
-    const rawSubs = Array.isArray(root?.subjects) ? root.subjects : [];
-    const rawLogs = Array.isArray(root?.logs) ? root.logs : [];
-    const rawHols = Array.isArray(root?.holidays) ? root.holidays : [];
-
-    const subjects = rawSubs
-      .map((item, idx) => {
-        const name = String(item?.name || '').trim();
-        if (!name) return null;
-        const code =
-          String(item?.code || '').trim().toUpperCase() ||
-          name.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8) ||
-          `SUB${idx + 1}`;
-        const thDays = Array.isArray(item?.scheduleDays)
-          ? Array.from(new Set(item.scheduleDays.map(Number).filter((d) => d >= 1 && d <= 6))).sort((a, b) => a - b)
-          : [1, 3, 5];
-        const prDays = Array.isArray(item?.practicalDays)
-          ? Array.from(new Set(item.practicalDays.map(Number).filter((d) => d >= 1 && d <= 6))).sort((a, b) => a - b)
-          : [];
-        const slots = Array.isArray(item?.timetableSlots)
-          ? item.timetableSlots
-              .map((sl) => {
-                const d = Number(sl.dayOfWeek ?? sl.d);
-                if (!Number.isFinite(d)) return null;
-                return {
-                  dayOfWeek: Math.max(1, Math.min(6, d)),
-                  timeRange: String(sl.timeRange ?? sl.t ?? '').trim(),
-                  classType: classTypeFromCode(sl.classType ?? sl.c ?? 'theory').code,
-                  room: String(sl.room ?? sl.r ?? '').trim(),
-                };
-              })
-              .filter(Boolean)
-          : [];
-        const hasPr = typeof item?.hasPractical === 'boolean' ? item.hasPractical : prDays.length > 0;
-        const hasTh = typeof item?.hasTheory === 'boolean' ? item.hasTheory : !hasPr || thDays.length > 0;
-        return {
-          code,
-          name,
-          instructor: String(item?.instructor || '').trim(),
-          targetPercent: normalizeTargetPercent(item?.targetPercent ?? 75),
-          colorHex: String(item?.colorHex || '').trim() || SubjectColorPalette[idx % SubjectColorPalette.length],
-          hasTheory: hasTh,
-          hasPractical: hasPr,
-          scheduleDays: hasTh ? thDays : [],
-          practicalDays: hasPr ? prDays : [],
-          timetableSlots: syncSlotsWithDays(slots, hasTh, hasTh ? thDays : [], hasPr, hasPr ? prDays : []),
-          baselineTheoryAttended: Math.max(0, Number(item?.baselineTheoryAttended) || 0),
-          baselineTheoryConducted: Math.max(0, Number(item?.baselineTheoryConducted) || 0),
-          baselinePracticalAttended: Math.max(0, Number(item?.baselinePracticalAttended) || 0),
-          baselinePracticalConducted: Math.max(0, Number(item?.baselinePracticalConducted) || 0),
-          isArchived: Boolean(item?.isArchived),
-        };
-      })
-      .filter(Boolean);
-
-    const logs = rawLogs
-      .map((l) => {
-        const subjectCode = String(l?.subjectCode || '').trim().toUpperCase();
-        const subjectName = String(l?.subjectName || '').trim();
-        const date = String(l?.date || '').trim();
-        if ((!subjectCode && !subjectName) || !isValidIsoDate(date)) return null;
-        const cType = classTypeFromCode(l?.classType || 'theory').code;
-        let st = statusFromCode(l?.status || 'present').code;
-        if (cType === ClassType.PRACTICAL.code && st === AttendanceStatus.EXTRA_CLASS.code) {
-          st = AttendanceStatus.PRESENT.code;
-        }
-        return {
-          subjectCode,
-          subjectName,
-          date,
-          classType: cType,
-          status: st,
-          note: String(l?.note || '').trim(),
-        };
-      })
-      .filter(Boolean);
-
-    const holidays = rawHols
-      .map((h) => {
-        const date = String(h?.date || '').trim();
-        const title = String(h?.title || '').trim();
-        if (!isValidIsoDate(date) || !title) return null;
-        return {
-          date,
-          title,
-          kind: holidayKindFromCode(h?.kind || 'custom').code,
-          isCustom: typeof h?.isCustom === 'boolean' ? h.isCustom : true,
-        };
-      })
-      .filter(Boolean);
-
-    if (!subjects.length && !logs.length) {
-      throw new Error('No subjects or attendance logs found in record file.');
-    }
-    return { schema: root?.schema || 'campuspulse-record-v1', subjects, logs, holidays };
+    return parseRecordRoot(JSON.parse(trimmed), { allowEmpty: false });
   }
 
   // Fallback CSV import for older CampusPulse CSV spreadsheets

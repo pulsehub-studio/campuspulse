@@ -18,7 +18,7 @@ import { renderTimetableImportView } from './ui/timetableImportView.js';
 import { renderWeeklyTimetableView } from './ui/weeklyTimetableView.js';
 
 const THEME_KEY = 'campuspulse_theme_mode';
-const WEB_VERSION_CODE = 11;
+const WEB_VERSION_CODE = 12;
 
 function applyTheme(mode) {
   const root = document.documentElement;
@@ -151,7 +151,7 @@ async function boot() {
           }
         );
       } else if (!silent) {
-        store.showToast(`You are on latest v2.6.0`);
+        store.showToast(`You are on latest v2.7.0`);
       }
     } catch {
       if (!silent) store.showToast('Unable to check updates');
@@ -167,7 +167,7 @@ async function boot() {
       navState.activeSubjectId = null;
       navState.showingImport = false;
       navState.showingWeeklyTimetable = false;
-      renderLoginView(appRoot, { store, state });
+      renderLoginView(appRoot, modalRoot, { store, state });
       return;
     }
 
@@ -350,12 +350,12 @@ async function boot() {
         onCheckForUpdate: () => checkForUpdate({ silent: false }),
         onSyncHolidays: () => store.syncHolidays({ silent: false }),
         onSaveRecord: () => {
-          const json = store.buildRecordExport('2.6.0');
+          const json = store.buildRecordExport('2.7.0');
           downloadFile(`campuspulse_record_${todayIso()}.json`, json, 'application/json');
           store.showToast('App record saved');
         },
         onShareRecord: async () => {
-          const json = store.buildRecordExport('2.6.0');
+          const json = store.buildRecordExport('2.7.0');
           const fileName = `campuspulse_record_${todayIso()}.json`;
           if (navigator.share) {
             try {
@@ -374,6 +374,27 @@ async function boot() {
           store.showToast('App record exported');
         },
         onImportRecord: (record, mode) => store.importAppRecord(record, mode),
+        onExportEncryptedBackup: async (password, mode) => {
+          const cipherJson = await store.exportEncryptedAccountBackup(password, '2.7.0');
+          const fileName = `campuspulse-account-${todayIso()}.cpbackup`;
+          if (mode === 'share' && navigator.share) {
+            try {
+              const file = new File([cipherJson], fileName, { type: 'application/octet-stream' });
+              if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                await navigator.share({ title: 'CampusPulse Encrypted Account Backup', files: [file] });
+                store.showToast('Encrypted backup shared');
+                return;
+              }
+              await navigator.share({ title: 'CampusPulse Encrypted Account Backup', text: cipherJson });
+              return;
+            } catch {
+              // Fall back to direct file download
+            }
+          }
+          downloadFile(fileName, cipherJson, 'application/octet-stream');
+          store.showToast('Encrypted backup saved (.cpbackup)');
+        },
+        onRestoreEncryptedBackup: (rawText, password) => store.restoreEncryptedAccountBackup(rawText, password, true),
         onClearWorkspace: () => store.clearWorkspace(),
         onChangeTheme: (mode) => {
           themeMode = mode;

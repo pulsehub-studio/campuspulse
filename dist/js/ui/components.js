@@ -425,3 +425,46 @@ export function openAddHolidayModal(modalRoot, { initialDate = todayIso(), onSav
     };
   });
 }
+
+export function openPasswordPromptModal(
+  modalRoot,
+  { title, subtitle, confirmLabel = 'Continue', onSubmit }
+) {
+  const html = `
+    <div class="row-between">
+      <h2 class="h2">${escapeHtml(title)}</h2>
+      <button type="button" class="icon-btn" id="mClose" style="transform:rotate(45deg)">${icon('plus', 18)}</button>
+    </div>
+    <p class="muted" style="margin:0">${escapeHtml(subtitle)}</p>
+    <div class="field">
+      <label>Account Password</label>
+      <input type="password" class="input" id="pwPromptInput" placeholder="Enter your password" autocomplete="current-password"/>
+    </div>
+    <div id="pwPromptErr" class="micro" style="color:var(--red)"></div>
+    <button type="button" class="btn btn-primary btn-block" id="pwPromptConfirm">${escapeHtml(confirmLabel)}</button>
+  `;
+  openModal(modalRoot, html, (sheet, close) => {
+    const input = sheet.querySelector('#pwPromptInput');
+    const btn = sheet.querySelector('#pwPromptConfirm');
+    const err = sheet.querySelector('#pwPromptErr');
+    sheet.querySelector('#mClose').onclick = close;
+    btn.onclick = async () => {
+      const pw = input.value;
+      if (!pw) {
+        err.textContent = 'Please enter your password.';
+        return;
+      }
+      err.textContent = '';
+      btn.disabled = true;
+      btn.textContent = 'Working...';
+      try {
+        await onSubmit(pw);
+        close();
+      } catch (e) {
+        err.textContent = e.message || 'Operation failed.';
+        btn.disabled = false;
+        btn.textContent = confirmLabel;
+      }
+    };
+  });
+}

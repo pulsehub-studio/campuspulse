@@ -2,6 +2,13 @@
 
 All notable **PulseHub** releases for **CampusPulse** (Android APK & Web App / PWA) are documented here.
 
+## [v2.7.0] — 2026-12-09
+
+### Added & Polished
+- **Encrypted Account Backup (`.cpbackup`) & Restore on Login**: Added AES-256-GCM (`PBKDF2-HMAC-SHA256`, `100,000` iterations) password-locked account backups across Android APK and Web PWA. Restoring a `.cpbackup` file right from the **Sign In / Create Account** screen unlocks your original email, password credentials, profile, subjects, baselines, attendance logs, and holidays so you can keep signing in with the exact same ID & password anywhere.
+- **Buttery-Smooth Android Motions & Swipeable Tabs**: Replaced abrupt tab switches with interactive `HorizontalPager` touch swiping across **Home ↔ Subjects ↔ Calendar ↔ Profile**, depth scale/alpha parallax, bouncy bottom nav icon springs, smooth `animateContentSize` cards, and spring-backed screen navigation transitions.
+- **Network-First PWA Service Worker**: Fixed `sw.js` and **Refresh Web App** cache clearing so Web updates apply immediately on reload while keeping full offline fallback intact.
+
 ## [v2.6.0] — 2026-12-08
 
 ### Security Hardening & Scanner Cleanliness (Android APK)
