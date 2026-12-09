@@ -226,7 +226,7 @@ export class CampusStore {
         subjects,
         logs,
         holidays,
-        appVersion: '2.8.0',
+        appVersion: '2.8.1',
       })
     );
   }
@@ -250,7 +250,16 @@ export class CampusStore {
       const cloudWs = await this._withCloudSession((sess) =>
         this.cloud.fetchWorkspace(sess.accessToken, sess.userId)
       );
-      if (!cloudWs) {
+      const cloudHasData =
+        Boolean(cloudWs) &&
+        (cloudWs.record.subjects.length > 0 ||
+          cloudWs.record.logs.length > 0 ||
+          cloudWs.record.holidays.length > 0);
+      const localHasData =
+        this.db.subjects.some((s) => s.userId === uid) ||
+        this.db.holidays.some((h) => h.userId === uid && h.isCustom);
+
+      if (!cloudWs || (!cloudHasData && localHasData)) {
         await this._pushWorkspaceDirect(uid);
       } else {
         const raw = this.db.users.find((u) => u.id === uid);
@@ -263,11 +272,7 @@ export class CampusStore {
           raw.holidayRegion = cloudWs.holidayRegion;
           raw.includeLocalHolidays = cloudWs.includeLocalHolidays;
         }
-        if (
-          cloudWs.record.subjects.length ||
-          cloudWs.record.logs.length ||
-          cloudWs.record.holidays.length
-        ) {
+        if (cloudHasData) {
           this.importAppRecord(cloudWs.record, 'replace_all', { skipCloudPush: true, silent: true });
         } else {
           this._saveDb();

@@ -2,6 +2,12 @@
 
 All notable **PulseHub** releases for **CampusPulse** (Android APK & Web App / PWA) are documented here.
 
+## [v2.8.1] — 2026-12-09
+
+### Fixed & Improved
+- **Live Cloud Sync Polish**: Added explicit `?on_conflict=user_id` upsert resolution and verified `GRANT` permissions on `student_workspaces` (`HTTP 201` write + `HTTP 200` read).
+- **Automatic Foreground / Tab-Focus Sync**: Added throttled (`12s`) resume/focus auto-sync (`ON_RESUME` on Android, `focus`/`visibilitychange` on Web) plus local-to-cloud upload protection when cloud is still empty.
+
 ## [v2.8.0] — 2026-12-09
 
 ### Added

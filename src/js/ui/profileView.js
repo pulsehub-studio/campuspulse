@@ -107,7 +107,7 @@ export function renderProfileView(
         <span class="h3">Cloud Account Sync</span>
         <span class="micro" style="color:${state.isCloudConnected ? 'var(--primary)' : 'var(--muted)'};font-weight:700">${state.isCloudConnected ? 'Connected' : 'Offline Cache'}</span>
       </div>
-      <div class="muted">${state.isCloudConnected ? `Signed in as ${escapeHtml(user.email)}. Changes sync automatically between Android APK &amp; Web PWA.` : 'Sign out and Sign In while online to link automatic cloud sync across Android APK &amp; Web PWA.'}</div>
+      <div class="muted">${state.isCloudConnected ? `Signed in as ${escapeHtml(user.email)}. Changes sync automatically between Android APK &amp; Web PWA.` : 'Local session active. Tap Sign Out below and Sign In once while online to link cloud sync &amp; upload your subjects.'}</div>
       ${state.isCloudConnected ? `<button type="button" class="btn btn-outline btn-sm btn-block" id="pCloudSyncBtn" ${state.isSyncingCloud ? 'disabled' : ''}>${icon('refresh', 14)} ${state.isSyncingCloud ? 'Syncing Cloud...' : 'Sync Cloud Now'}</button>` : ''}
     </div>
 
@@ -148,7 +148,7 @@ export function renderProfileView(
     <div class="card card-primary-soft col" style="gap:8px">
       <div class="row-between">
         <span class="h3">About & Developer</span>
-        <span class="micro" style="color:var(--primary);font-weight:700">v2.8.0</span>
+        <span class="micro" style="color:var(--primary);font-weight:700">v2.8.1</span>
       </div>
       <div class="micro">CampusPulse · Universal Student Edition</div>
       <div class="divider"></div>

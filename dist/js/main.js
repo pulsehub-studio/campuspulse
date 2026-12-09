@@ -18,7 +18,7 @@ import { renderTimetableImportView } from './ui/timetableImportView.js';
 import { renderWeeklyTimetableView } from './ui/weeklyTimetableView.js';
 
 const THEME_KEY = 'campuspulse_theme_mode';
-const WEB_VERSION_CODE = 13;
+const WEB_VERSION_CODE = 14;
 
 function applyTheme(mode) {
   const root = document.documentElement;
@@ -151,7 +151,7 @@ async function boot() {
           }
         );
       } else if (!silent) {
-        store.showToast(`You are on latest v2.8.0`);
+        store.showToast(`You are on latest v2.8.1`);
       }
     } catch {
       if (!silent) store.showToast('Unable to check updates');
@@ -411,6 +411,17 @@ async function boot() {
   await store.init();
   if (typeof window !== 'undefined' && location.protocol?.startsWith('http')) {
     checkForUpdate({ silent: true });
+    let lastResumeSyncMs = 0;
+    const syncOnFocus = () => {
+      const now = Date.now();
+      if (now - lastResumeSyncMs < 12000) return;
+      lastResumeSyncMs = now;
+      store.syncCloudNow({ silent: true });
+    };
+    window.addEventListener('focus', syncOnFocus);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) syncOnFocus();
+    });
   }
 
   setTimeout(() => {

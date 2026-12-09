@@ -2157,9 +2157,9 @@ async function fetchCloudWorkspace(accessToken, cloudUserId) {
     updatedAt: row.updated_at || '',
   };
 }
-async function pushCloudWorkspace({ accessToken, cloudUserId, user, subjects, logs, holidays, appVersion = '2.8.0' }) {
+async function pushCloudWorkspace({ accessToken, cloudUserId, user, subjects, logs, holidays, appVersion = '2.8.1' }) {
   const recJson = JSON.parse(buildAppRecordJson(user, subjects, logs, holidays, appVersion));
-  const res = await sbFetch(TABLE_ENDPOINT, {
+  const res = await sbFetch(`${TABLE_ENDPOINT}?on_conflict=user_id`, {
     method: 'POST',
     bearerToken: accessToken,
     extraHeaders: { Prefer: 'resolution=merge-duplicates,return=minimal' },
@@ -2386,7 +2386,7 @@ class CampusStore {
         subjects,
         logs,
         holidays,
-        appVersion: '2.8.0',
+        appVersion: '2.8.1',
       })
     );
   }
@@ -2410,7 +2410,16 @@ class CampusStore {
       const cloudWs = await this._withCloudSession((sess) =>
         this.cloud.fetchWorkspace(sess.accessToken, sess.userId)
       );
-      if (!cloudWs) {
+      const cloudHasData =
+        Boolean(cloudWs) &&
+        (cloudWs.record.subjects.length > 0 ||
+          cloudWs.record.logs.length > 0 ||
+          cloudWs.record.holidays.length > 0);
+      const localHasData =
+        this.db.subjects.some((s) => s.userId === uid) ||
+        this.db.holidays.some((h) => h.userId === uid && h.isCustom);
+
+      if (!cloudWs || (!cloudHasData && localHasData)) {
         await this._pushWorkspaceDirect(uid);
       } else {
         const raw = this.db.users.find((u) => u.id === uid);
@@ -2423,11 +2432,7 @@ class CampusStore {
           raw.holidayRegion = cloudWs.holidayRegion;
           raw.includeLocalHolidays = cloudWs.includeLocalHolidays;
         }
-        if (
-          cloudWs.record.subjects.length ||
-          cloudWs.record.logs.length ||
-          cloudWs.record.holidays.length
-        ) {
+        if (cloudHasData) {
           this.importAppRecord(cloudWs.record, 'replace_all', { skipCloudPush: true, silent: true });
         } else {
           this._saveDb();
@@ -5487,7 +5492,7 @@ function renderProfileView(
         <span class="h3">Cloud Account Sync</span>
         <span class="micro" style="color:${state.isCloudConnected ? 'var(--primary)' : 'var(--muted)'};font-weight:700">${state.isCloudConnected ? 'Connected' : 'Offline Cache'}</span>
       </div>
-      <div class="muted">${state.isCloudConnected ? `Signed in as ${escapeHtml(user.email)}. Changes sync automatically between Android APK &amp; Web PWA.` : 'Sign out and Sign In while online to link automatic cloud sync across Android APK &amp; Web PWA.'}</div>
+      <div class="muted">${state.isCloudConnected ? `Signed in as ${escapeHtml(user.email)}. Changes sync automatically between Android APK &amp; Web PWA.` : 'Local session active. Tap Sign Out below and Sign In once while online to link cloud sync &amp; upload your subjects.'}</div>
       ${state.isCloudConnected ? `<button type="button" class="btn btn-outline btn-sm btn-block" id="pCloudSyncBtn" ${state.isSyncingCloud ? 'disabled' : ''}>${icon('refresh', 14)} ${state.isSyncingCloud ? 'Syncing Cloud...' : 'Sync Cloud Now'}</button>` : ''}
     </div>
 
@@ -5528,7 +5533,7 @@ function renderProfileView(
     <div class="card card-primary-soft col" style="gap:8px">
       <div class="row-between">
         <span class="h3">About & Developer</span>
-        <span class="micro" style="color:var(--primary);font-weight:700">v2.8.0</span>
+        <span class="micro" style="color:var(--primary);font-weight:700">v2.8.1</span>
       </div>
       <div class="micro">CampusPulse · Universal Student Edition</div>
       <div class="divider"></div>
@@ -5789,7 +5794,7 @@ function renderProfileView(
 
 
 const THEME_KEY = 'campuspulse_theme_mode';
-const WEB_VERSION_CODE = 13;
+const WEB_VERSION_CODE = 14;
 
 function applyTheme(mode) {
   const root = document.documentElement;
@@ -5922,7 +5927,7 @@ async function boot() {
           }
         );
       } else if (!silent) {
-        store.showToast(`You are on latest v2.8.0`);
+        store.showToast(`You are on latest v2.8.1`);
       }
     } catch {
       if (!silent) store.showToast('Unable to check updates');
@@ -6182,6 +6187,17 @@ async function boot() {
   await store.init();
   if (typeof window !== 'undefined' && location.protocol?.startsWith('http')) {
     checkForUpdate({ silent: true });
+    let lastResumeSyncMs = 0;
+    const syncOnFocus = () => {
+      const now = Date.now();
+      if (now - lastResumeSyncMs < 12000) return;
+      lastResumeSyncMs = now;
+      store.syncCloudNow({ silent: true });
+    };
+    window.addEventListener('focus', syncOnFocus);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) syncOnFocus();
+    });
   }
 
   setTimeout(() => {
