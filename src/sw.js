@@ -51,16 +51,19 @@ self.addEventListener('fetch', (event) => {
     // External holiday sync fetches network-first
     return;
   }
+  if (url.pathname.endsWith('/version.json')) {
+    return;
+  }
+  // Network-first for same-origin app assets so reloads pick up updates immediately while offline fallback still works
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      if (cached) return cached;
-      return fetch(event.request).then((res) => {
+    fetch(event.request)
+      .then((res) => {
         if (res && res.status === 200) {
           const copy = res.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
         }
         return res;
-      });
-    })
+      })
+      .catch(() => caches.match(event.request))
   );
 });
