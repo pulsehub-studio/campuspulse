@@ -1,4 +1,4 @@
-const CACHE_NAME = 'campuspulse-pwa-v2.7.0';
+const CACHE_NAME = 'campuspulse-pwa-v2.8.0';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -18,6 +18,7 @@ const CORE_ASSETS = [
   './js/domain/holidaySyncService.js',
   './js/domain/timetableImporter.js',
   './js/domain/accountBackup.js',
+  './js/domain/supabaseClient.js',
   './js/domain/exportUtils.js',
   './js/ui/components.js',
   './js/ui/loginView.js',

@@ -18,7 +18,7 @@ import { renderTimetableImportView } from './ui/timetableImportView.js';
 import { renderWeeklyTimetableView } from './ui/weeklyTimetableView.js';
 
 const THEME_KEY = 'campuspulse_theme_mode';
-const WEB_VERSION_CODE = 12;
+const WEB_VERSION_CODE = 13;
 
 function applyTheme(mode) {
   const root = document.documentElement;
@@ -151,7 +151,7 @@ async function boot() {
           }
         );
       } else if (!silent) {
-        store.showToast(`You are on latest v2.7.0`);
+        store.showToast(`You are on latest v2.8.0`);
       }
     } catch {
       if (!silent) store.showToast('Unable to check updates');
@@ -347,15 +347,16 @@ async function boot() {
           navState.showingWeeklyTimetable = true;
           renderApp(store.getViewState());
         },
+        onSyncCloud: () => store.syncCloudNow({ silent: false }),
         onCheckForUpdate: () => checkForUpdate({ silent: false }),
         onSyncHolidays: () => store.syncHolidays({ silent: false }),
         onSaveRecord: () => {
-          const json = store.buildRecordExport('2.7.0');
+          const json = store.buildRecordExport('2.8.0');
           downloadFile(`campuspulse_record_${todayIso()}.json`, json, 'application/json');
           store.showToast('App record saved');
         },
         onShareRecord: async () => {
-          const json = store.buildRecordExport('2.7.0');
+          const json = store.buildRecordExport('2.8.0');
           const fileName = `campuspulse_record_${todayIso()}.json`;
           if (navigator.share) {
             try {

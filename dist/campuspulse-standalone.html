@@ -1694,7 +1694,7 @@ function buildAttendanceCsv(user, subjects, logs) {
   }
   return lines.join('\n') + '\n';
 }
-function buildAppRecordJson(user, subjects, logs, holidays = [], appVersion = '2.7.0') {
+function buildAppRecordJson(user, subjects, logs, holidays = [], appVersion = '2.8.0') {
   const subjectsById = new Map(subjects.map((s) => [s.id, s]));
   const payload = {
     schema: 'campuspulse-record-v1',
@@ -1998,7 +1998,194 @@ function parseRecordInput(rawText) {
 }
 
 
+// --- js/domain/supabaseClient.js ---
+const SUPABASE_URL = 'https://uhzguueyxdhtuolekqge.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_Z1LXoUZwQzR36_orMbnunQ_TFspsMQ4';
+const TABLE_ENDPOINT = `${SUPABASE_URL}/rest/v1/student_workspaces`;
+class CloudAuthError extends Error {
+  constructor(message, { isNetworkError = false, httpCode = 0 } = {}) {
+    super(message);
+    this.isNetworkError = isNetworkError;
+    this.httpCode = httpCode;
+  }
+}
+
+async function parseError(res, fallback) {
+  try {
+    const data = await res.json();
+    return data?.error_description || data?.msg || data?.message || data?.error || fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+async function sbFetch(url, { method = 'GET', body = null, bearerToken = null, extraHeaders = {} } = {}) {
+  let res;
+  try {
+    res = await fetch(url, {
+      method,
+      headers: {
+        apikey: SUPABASE_KEY,
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        ...(bearerToken ? { Authorization: `Bearer ${bearerToken}` } : {}),
+        ...extraHeaders,
+      },
+      body: body != null ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    throw new CloudAuthError('No internet connection.', { isNetworkError: true });
+  }
+  return res;
+}
+async function cloudSignUp({
+  email,
+  password,
+  name,
+  rollNumber = '',
+  college = '',
+  semester = 'Semester 1',
+  defaultTargetPercent = 75,
+  holidayRegion = 'in',
+}) {
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  const res = await sbFetch(`${SUPABASE_URL}/auth/v1/signup`, {
+    method: 'POST',
+    body: {
+      email: cleanEmail,
+      password,
+      data: {
+        name: String(name || '').trim(),
+        roll_number: String(rollNumber || '').trim(),
+        college: String(college || '').trim(),
+        semester: String(semester || '').trim() || 'Semester 1',
+        default_target_percent: normalizeTargetPercent(defaultTargetPercent),
+        holiday_region: holidayRegionFromCode(holidayRegion).code,
+      },
+    },
+  });
+  if (!res.ok) {
+    const msg = await parseError(res, `Registration failed (HTTP ${res.status})`);
+    throw new CloudAuthError(msg, { httpCode: res.status });
+  }
+  const data = await res.json();
+  if (!data?.access_token || !data?.user?.id) {
+    throw new CloudAuthError('Account created — verify email if confirmation is enabled, then sign in.');
+  }
+  return {
+    userId: data.user.id,
+    email: (data.user.email || cleanEmail).toLowerCase(),
+    accessToken: data.access_token,
+    refreshToken: data.refresh_token || '',
+  };
+}
+async function cloudSignIn(email, password) {
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  const res = await sbFetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+    method: 'POST',
+    body: { email: cleanEmail, password },
+  });
+  if (!res.ok) {
+    const rawMsg = await parseError(res, `Sign in failed (HTTP ${res.status})`);
+    const msg = /invalid/i.test(rawMsg) ? 'Incorrect email or password.' : rawMsg;
+    throw new CloudAuthError(msg, { httpCode: res.status });
+  }
+  const data = await res.json();
+  return {
+    userId: data.user.id,
+    email: (data.user.email || cleanEmail).toLowerCase(),
+    accessToken: data.access_token,
+    refreshToken: data.refresh_token || '',
+  };
+}
+async function cloudRefreshSession(refreshToken) {
+  const res = await sbFetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
+    method: 'POST',
+    body: { refresh_token: refreshToken },
+  });
+  if (!res.ok) {
+    const msg = await parseError(res, 'Session expired. Please sign in again.');
+    throw new CloudAuthError(msg, { httpCode: res.status });
+  }
+  const data = await res.json();
+  return {
+    userId: data.user?.id || '',
+    email: (data.user?.email || '').toLowerCase(),
+    accessToken: data.access_token,
+    refreshToken: data.refresh_token || refreshToken,
+  };
+}
+async function cloudUpdatePassword(accessToken, newPassword) {
+  const res = await sbFetch(`${SUPABASE_URL}/auth/v1/user`, {
+    method: 'PUT',
+    bearerToken: accessToken,
+    body: { password: newPassword },
+  });
+  if (!res.ok) {
+    const msg = await parseError(res, 'Could not update cloud password.');
+    throw new CloudAuthError(msg, { httpCode: res.status });
+  }
+}
+async function fetchCloudWorkspace(accessToken, cloudUserId) {
+  const res = await sbFetch(`${TABLE_ENDPOINT}?user_id=eq.${encodeURIComponent(cloudUserId)}&select=*&limit=1`, {
+    method: 'GET',
+    bearerToken: accessToken,
+  });
+  if (!res.ok) {
+    const msg = await parseError(res, `Could not fetch cloud workspace (HTTP ${res.status})`);
+    throw new CloudAuthError(msg, { httpCode: res.status });
+  }
+  const rows = await res.json();
+  const row = Array.isArray(rows) ? rows[0] : null;
+  if (!row) return null;
+  const recObj = row.record || {};
+  let parsedRecord = { schema: 'campuspulse-record-v1', subjects: [], logs: [], holidays: [] };
+  if (Array.isArray(recObj.subjects) && (recObj.subjects.length || (recObj.logs || []).length)) {
+    parsedRecord = parseRecordInput(JSON.stringify(recObj));
+  }
+  return {
+    userId: row.user_id,
+    email: String(row.email || '').trim().toLowerCase(),
+    name: String(row.name || '').trim(),
+    rollNumber: String(row.roll_number || '').trim(),
+    college: String(row.college || '').trim(),
+    semester: String(row.semester || '').trim() || 'Semester 1',
+    defaultTargetPercent: normalizeTargetPercent(row.default_target_percent ?? 75),
+    holidayRegion: holidayRegionFromCode(row.holiday_region).code,
+    includeLocalHolidays: typeof row.include_local_holidays === 'boolean' ? row.include_local_holidays : true,
+    record: parsedRecord,
+    updatedAt: row.updated_at || '',
+  };
+}
+async function pushCloudWorkspace({ accessToken, cloudUserId, user, subjects, logs, holidays, appVersion = '2.8.0' }) {
+  const recJson = JSON.parse(buildAppRecordJson(user, subjects, logs, holidays, appVersion));
+  const res = await sbFetch(TABLE_ENDPOINT, {
+    method: 'POST',
+    bearerToken: accessToken,
+    extraHeaders: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+    body: {
+      user_id: cloudUserId,
+      email: String(user.email || '').trim().toLowerCase(),
+      name: String(user.name || '').trim(),
+      roll_number: String(user.rollNumber || '').trim(),
+      college: String(user.college || '').trim(),
+      semester: String(user.semester || '').trim() || 'Semester 1',
+      default_target_percent: normalizeTargetPercent(user.defaultTargetPercent ?? 75),
+      holiday_region: holidayRegionFromCode(user.holidayRegion).code,
+      include_local_holidays: user.includeLocalHolidays !== false,
+      record: recJson,
+      updated_at: nowIsoTimestamp(),
+    },
+  });
+  if (!res.ok) {
+    const msg = await parseError(res, `Cloud sync failed (HTTP ${res.status})`);
+    throw new CloudAuthError(msg, { httpCode: res.status });
+  }
+}
+
+
 // --- js/data/store.js ---
+
 
 
 
@@ -2009,6 +2196,7 @@ function parseRecordInput(rawText) {
 
 const STORAGE_KEY = 'campuspulse_web_db_v3';
 const SESSION_KEY = 'campuspulse_web_session_v3';
+const CLOUD_SESSION_KEY = 'campuspulse_cloud_session_v1';
 const EMAIL_REGEX = /^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
 
 function createMemoryStorage() {
@@ -2054,10 +2242,27 @@ function fallbackNationalHolidays(regionCode, userId, includeLocal) {
   return list;
 }
 class CampusStore {
-  constructor(storage = getStorage()) {
+  constructor(
+    storage = getStorage(),
+    {
+      enableCloud = typeof window !== 'undefined' && Boolean(window.location?.protocol?.startsWith('http')),
+      cloudClient = null,
+    } = {}
+  ) {
     this.storage = storage;
+    this.enableCloud = enableCloud;
+    this.cloud = cloudClient || {
+      signUp: cloudSignUp,
+      signIn: cloudSignIn,
+      refreshSession: cloudRefreshSession,
+      updatePassword: cloudUpdatePassword,
+      fetchWorkspace: fetchCloudWorkspace,
+      pushWorkspace: pushCloudWorkspace,
+    };
     this.listeners = new Set();
     this.db = this._loadDb();
+    this._cloudPushTimer = null;
+    const cloudSess = this._readCloudSession();
     this.state = {
       initialized: false,
       hasRegisteredAccounts: this.db.users.length > 0,
@@ -2066,6 +2271,8 @@ class CampusStore {
       logs: [],
       holidays: [],
       isSyncingHolidays: false,
+      isSyncingCloud: false,
+      isCloudConnected: Boolean(cloudSess?.accessToken && cloudSess?.userId),
       toast: null,
     };
   }
@@ -2115,6 +2322,124 @@ class CampusStore {
     this._hydrateUser(user);
     if (user) {
       this.syncHolidays({ silent: true });
+      if (this.enableCloud && this.state.isCloudConnected) {
+        this.syncCloudNow({ silent: true });
+      }
+    }
+  }
+
+  _readCloudSession() {
+    try {
+      const raw = this.storage.getItem(CLOUD_SESSION_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  _saveCloudSession(session) {
+    if (!session) return;
+    this.storage.setItem(CLOUD_SESSION_KEY, JSON.stringify(session));
+    this.state.isCloudConnected = Boolean(session.accessToken && session.userId);
+  }
+
+  _clearCloudSession() {
+    this.storage.setItem(CLOUD_SESSION_KEY, JSON.stringify(null));
+    this.state.isCloudConnected = false;
+  }
+
+  async _withCloudSession(fn) {
+    const sess = this._readCloudSession();
+    if (!sess?.accessToken || !sess?.userId) {
+      throw new Error('Not signed in to cloud account.');
+    }
+    try {
+      return await fn(sess);
+    } catch (err) {
+      if ((err?.httpCode === 401 || err?.httpCode === 403) && sess.refreshToken) {
+        const refreshed = await this.cloud.refreshSession(sess.refreshToken);
+        const merged = {
+          userId: refreshed.userId || sess.userId,
+          email: refreshed.email || sess.email,
+          accessToken: refreshed.accessToken,
+          refreshToken: refreshed.refreshToken || sess.refreshToken,
+        };
+        this._saveCloudSession(merged);
+        return await fn(merged);
+      }
+      throw err;
+    }
+  }
+
+  async _pushWorkspaceDirect(userId) {
+    const rawUser = this.db.users.find((u) => u.id === userId);
+    if (!rawUser) return;
+    const subjects = this.db.subjects.filter((s) => s.userId === userId);
+    const subIds = new Set(subjects.map((s) => s.id));
+    const logs = this.db.logs.filter((l) => subIds.has(l.subjectId));
+    const holidays = this.db.holidays.filter((h) => h.userId === userId);
+    await this._withCloudSession((sess) =>
+      this.cloud.pushWorkspace({
+        accessToken: sess.accessToken,
+        cloudUserId: sess.userId,
+        user: rawUser,
+        subjects,
+        logs,
+        holidays,
+        appVersion: '2.8.0',
+      })
+    );
+  }
+
+  _pushCloudInBackground() {
+    if (!this.enableCloud || !this.state.user || !this.state.isCloudConnected) return;
+    const uid = this.state.user.id;
+    clearTimeout(this._cloudPushTimer);
+    this._cloudPushTimer = setTimeout(() => {
+      this._pushWorkspaceDirect(uid).catch(() => {});
+    }, 350);
+  }
+
+  async syncCloudNow({ silent = false } = {}) {
+    if (!this.enableCloud || !this.state.user || !this.state.isCloudConnected) return;
+    if (this.state.isSyncingCloud) return;
+    this.state.isSyncingCloud = true;
+    this._notify();
+    const uid = this.state.user.id;
+    try {
+      const cloudWs = await this._withCloudSession((sess) =>
+        this.cloud.fetchWorkspace(sess.accessToken, sess.userId)
+      );
+      if (!cloudWs) {
+        await this._pushWorkspaceDirect(uid);
+      } else {
+        const raw = this.db.users.find((u) => u.id === uid);
+        if (raw) {
+          raw.name = cloudWs.name || raw.name;
+          raw.rollNumber = cloudWs.rollNumber;
+          raw.college = cloudWs.college;
+          raw.semester = cloudWs.semester;
+          raw.defaultTargetPercent = cloudWs.defaultTargetPercent;
+          raw.holidayRegion = cloudWs.holidayRegion;
+          raw.includeLocalHolidays = cloudWs.includeLocalHolidays;
+        }
+        if (
+          cloudWs.record.subjects.length ||
+          cloudWs.record.logs.length ||
+          cloudWs.record.holidays.length
+        ) {
+          this.importAppRecord(cloudWs.record, 'replace_all', { skipCloudPush: true, silent: true });
+        } else {
+          this._saveDb();
+          this._hydrateUser(raw);
+        }
+      }
+      if (!silent) this.showToast('Cloud synced with Supabase');
+    } catch (e) {
+      if (!silent) this.showToast(e.message || 'Cloud sync unavailable');
+    } finally {
+      this.state.isSyncingCloud = false;
+      this._notify();
     }
   }
 
@@ -2176,10 +2501,11 @@ class CampusStore {
     this._notify();
   }
 
-  _refreshCurrentUser() {
+  _refreshCurrentUser({ skipCloudPush = false } = {}) {
     if (!this.state.user) return;
     const raw = this.db.users.find((u) => u.id === this.state.user.id) || null;
     this._hydrateUser(raw);
+    if (!skipCloudPush) this._pushCloudInBackground();
   }
 
   showToast(message) {
@@ -2279,9 +2605,128 @@ class CampusStore {
     };
   }
 
+  async _upsertLocalCloudUser({
+    email,
+    password,
+    name,
+    rollNumber = '',
+    college = '',
+    semester = 'Semester 1',
+    defaultTargetPercent = 75.0,
+    holidayRegion = HolidayRegion.IN.code,
+    includeLocalHolidays = true,
+  }) {
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    const now = nowIsoTimestamp();
+    const salt = generateSalt();
+    const passwordHash = await hashPassword(password, salt);
+    const region = holidayRegionFromCode(holidayRegion);
+    let userRow = this.db.users.find((u) => u.email === cleanEmail);
+    if (userRow) {
+      userRow.name = String(name || userRow.name).trim();
+      userRow.rollNumber = String(rollNumber ?? '').trim();
+      userRow.college = String(college ?? '').trim();
+      userRow.semester = String(semester ?? '').trim() || 'Semester 1';
+      userRow.passwordSalt = salt;
+      userRow.passwordHash = passwordHash;
+      userRow.defaultTargetPercent = normalizeTargetPercent(defaultTargetPercent);
+      userRow.holidayRegion = region.code;
+      userRow.includeLocalHolidays = Boolean(includeLocalHolidays);
+    } else {
+      userRow = {
+        id: this._allocId(),
+        name: String(name || cleanEmail.split('@')[0]).trim(),
+        email: cleanEmail,
+        rollNumber: String(rollNumber || '').trim(),
+        college: String(college || '').trim(),
+        semester: String(semester || '').trim() || 'Semester 1',
+        passwordSalt: salt,
+        passwordHash,
+        defaultTargetPercent: normalizeTargetPercent(defaultTargetPercent),
+        holidayRegion: region.code,
+        includeLocalHolidays: Boolean(includeLocalHolidays),
+        lastHolidaySync: '',
+        createdAt: now,
+      };
+      this.db.users.push(userRow);
+    }
+
+    const hasHolidays = this.db.holidays.some((h) => h.userId === userRow.id);
+    if (!hasHolidays) {
+      for (const h of fallbackNationalHolidays(region.code, userRow.id, Boolean(includeLocalHolidays))) {
+        this.db.holidays.push({ ...h, id: this._allocId(), userId: userRow.id });
+      }
+    }
+    this._saveDb();
+    return userRow;
+  }
+
   async login(email, password, rememberMe = true) {
     const cleanEmail = String(email || '').trim().toLowerCase();
     if (!cleanEmail || !password) throw new Error('Email and password are required.');
+
+    if (this.enableCloud) {
+      try {
+        const sess = await this.cloud.signIn(cleanEmail, password);
+        this._saveCloudSession(sess);
+        const cloudWs = await this.cloud.fetchWorkspace(sess.accessToken, sess.userId).catch(() => null);
+        const localExisting = this.db.users.find((u) => u.email === cleanEmail);
+        const userRow = await this._upsertLocalCloudUser({
+          email: cleanEmail,
+          password,
+          name: cloudWs?.name || localExisting?.name || cleanEmail.split('@')[0],
+          rollNumber: cloudWs ? cloudWs.rollNumber : localExisting?.rollNumber || '',
+          college: cloudWs ? cloudWs.college : localExisting?.college || '',
+          semester: cloudWs ? cloudWs.semester : localExisting?.semester || 'Semester 1',
+          defaultTargetPercent: cloudWs ? cloudWs.defaultTargetPercent : localExisting?.defaultTargetPercent ?? 75,
+          holidayRegion: cloudWs ? cloudWs.holidayRegion : localExisting?.holidayRegion || HolidayRegion.IN.code,
+          includeLocalHolidays: cloudWs ? cloudWs.includeLocalHolidays : localExisting?.includeLocalHolidays ?? true,
+        });
+        this._saveSession(userRow.id, rememberMe);
+        this._hydrateUser(userRow);
+        if (
+          cloudWs &&
+          (cloudWs.record.subjects.length || cloudWs.record.logs.length || cloudWs.record.holidays.length)
+        ) {
+          this.importAppRecord(cloudWs.record, 'replace_all', { skipCloudPush: true, silent: true });
+        } else {
+          await this._pushWorkspaceDirect(userRow.id).catch(() => {});
+        }
+        this.syncHolidays({ silent: true });
+        return this.state.user;
+      } catch (cloudErr) {
+        if (!cloudErr?.isNetworkError) {
+          const localRaw = this.db.users.find((u) => u.email === cleanEmail);
+          if (localRaw && (await verifyPassword(password, localRaw.passwordSalt, localRaw.passwordHash))) {
+            try {
+              const migSess = await this.cloud.signUp({
+                email: cleanEmail,
+                password,
+                name: localRaw.name,
+                rollNumber: localRaw.rollNumber,
+                college: localRaw.college,
+                semester: localRaw.semester,
+                defaultTargetPercent: localRaw.defaultTargetPercent,
+                holidayRegion: localRaw.holidayRegion,
+              });
+              this._saveCloudSession(migSess);
+              await this._pushWorkspaceDirect(localRaw.id).catch(() => {});
+              this._saveSession(localRaw.id, rememberMe);
+              this._hydrateUser(localRaw);
+              this.syncHolidays({ silent: true });
+              return this.state.user;
+            } catch (migErr) {
+              if (/already|registered/i.test(migErr?.message || '')) {
+                throw new Error('Incorrect password for your cloud account.');
+              }
+            }
+          } else if (!localRaw) {
+            throw new Error(cloudErr.message || 'Incorrect email or password.');
+          }
+        }
+      }
+    }
+
     const raw = this.db.users.find((u) => u.email === cleanEmail);
     if (!raw) throw new Error('No student account found for that email.');
     const ok = await verifyPassword(password, raw.passwordSalt, raw.passwordHash);
@@ -2308,46 +2753,49 @@ class CampusStore {
     if (cleanName.length < 2) throw new Error('Please enter your full name.');
     if (!EMAIL_REGEX.test(cleanEmail)) throw new Error('Please enter a valid email address.');
     if (String(password || '').length < 6) throw new Error('Password must be at least 6 characters.');
-    if (this.db.users.some((u) => u.email === cleanEmail)) {
+
+    if (this.enableCloud) {
+      const sess = await this.cloud.signUp({
+        name: cleanName,
+        email: cleanEmail,
+        rollNumber,
+        college,
+        semester,
+        password,
+        defaultTargetPercent,
+        holidayRegion,
+      });
+      this._saveCloudSession(sess);
+    } else if (this.db.users.some((u) => u.email === cleanEmail)) {
       throw new Error('An account with this email already exists.');
     }
 
-    const now = nowIsoTimestamp();
-    const salt = generateSalt();
-    const passwordHash = await hashPassword(password, salt);
-    const userId = this._allocId();
-    const region = holidayRegionFromCode(holidayRegion);
-
-    const newUser = {
-      id: userId,
-      name: cleanName,
+    const newUser = await this._upsertLocalCloudUser({
       email: cleanEmail,
-      rollNumber: String(rollNumber || '').trim(),
-      college: String(college || '').trim(),
-      semester: String(semester || '').trim() || 'Semester 1',
-      passwordSalt: salt,
-      passwordHash,
-      defaultTargetPercent: normalizeTargetPercent(defaultTargetPercent),
-      holidayRegion: region.code,
+      password,
+      name: cleanName,
+      rollNumber,
+      college,
+      semester,
+      defaultTargetPercent,
+      holidayRegion,
       includeLocalHolidays: true,
-      lastHolidaySync: '',
-      createdAt: now,
-    };
-    this.db.users.push(newUser);
+    });
 
-    for (const h of fallbackNationalHolidays(region.code, userId, true)) {
-      this.db.holidays.push({ ...h, id: this._allocId(), userId });
+    if (this.enableCloud && this.state.isCloudConnected) {
+      await this._pushWorkspaceDirect(newUser.id).catch(() => {});
     }
 
-    this._saveDb();
-    this._saveSession(userId, rememberMe);
+    this._saveSession(newUser.id, rememberMe);
     this._hydrateUser(newUser);
     this.syncHolidays({ silent: true });
     return this.state.user;
   }
 
   logout() {
+    clearTimeout(this._cloudPushTimer);
     this._clearSession();
+    this._clearCloudSession();
     this._hydrateUser(null);
   }
 
@@ -2366,6 +2814,7 @@ class CampusStore {
     raw.includeLocalHolidays = Boolean(includeLocalHolidays);
     this._saveDb();
     this._hydrateUser(raw);
+    this._pushCloudInBackground();
     this.showToast('Profile settings saved');
     if (prevRegion !== raw.holidayRegion || prevLocal !== raw.includeLocalHolidays) {
       this.syncHolidays({ silent: true });
@@ -2381,6 +2830,9 @@ class CampusStore {
     if (!raw) throw new Error('Account not found.');
     const ok = await verifyPassword(currentPassword, raw.passwordSalt, raw.passwordHash);
     if (!ok) throw new Error('Current password is incorrect.');
+    if (this.enableCloud && this.state.isCloudConnected) {
+      await this._withCloudSession((sess) => this.cloud.updatePassword(sess.accessToken, newPassword));
+    }
     const salt = generateSalt();
     const hash = await hashPassword(newPassword, salt);
     raw.passwordSalt = salt;
@@ -2755,7 +3207,7 @@ class CampusStore {
     );
   }
 
-  importAppRecord(record, mode = 'merge_all') {
+  importAppRecord(record, mode = 'merge_all', { skipCloudPush = false, silent = false } = {}) {
     if (!this.state.user || !record) return { subjects: 0, logs: 0 };
     const uid = this.state.user.id;
     const now = nowIsoTimestamp();
@@ -2892,12 +3344,14 @@ class CampusStore {
     }
 
     this._saveDb();
-    this._refreshCurrentUser();
-    this.showToast(
-      mode === 'subjects_only'
-        ? `Imported ${importedSubjects} subject${importedSubjects === 1 ? '' : 's'}`
-        : `Imported ${importedSubjects} subject${importedSubjects === 1 ? '' : 's'} & ${importedLogs} log${importedLogs === 1 ? '' : 's'}`
-    );
+    this._refreshCurrentUser({ skipCloudPush });
+    if (!silent) {
+      this.showToast(
+        mode === 'subjects_only'
+          ? `Imported ${importedSubjects} subject${importedSubjects === 1 ? '' : 's'}`
+          : `Imported ${importedSubjects} subject${importedSubjects === 1 ? '' : 's'} & ${importedLogs} log${importedLogs === 1 ? '' : 's'}`
+      );
+    }
     return { subjects: importedSubjects, logs: importedLogs };
   }
 
@@ -3493,7 +3947,7 @@ function renderLoginView(root, modalRoot, { store, state }) {
         <div class="col" style="align-items:center;text-align:center;gap:8px;margin-bottom:4px">
           ${logoSvg(74)}
           <h1 class="h1" style="margin-top:6px">CampusPulse</h1>
-          <p class="muted" style="margin:0">Smart Attendance & Timetable for All College Students</p>
+          <p class="muted" style="margin:0">One cloud account works across Android APK &amp; Web PWA</p>
         </div>
 
         <div class="card col" style="gap:14px">
@@ -4940,6 +5394,7 @@ function renderProfileView(
     onChangePassword,
     onOpenImport,
     onOpenWeeklyTimetable,
+    onSyncCloud,
     onCheckForUpdate,
     onSyncHolidays,
     onSaveRecord,
@@ -5027,6 +5482,15 @@ function renderProfileView(
       </button>
     </div>
 
+    <div class="card col" style="gap:8px">
+      <div class="row-between">
+        <span class="h3">Cloud Account Sync</span>
+        <span class="micro" style="color:${state.isCloudConnected ? 'var(--primary)' : 'var(--muted)'};font-weight:700">${state.isCloudConnected ? 'Connected' : 'Offline Cache'}</span>
+      </div>
+      <div class="muted">${state.isCloudConnected ? `Signed in as ${escapeHtml(user.email)}. Changes sync automatically between Android APK &amp; Web PWA.` : 'Sign out and Sign In while online to link automatic cloud sync across Android APK &amp; Web PWA.'}</div>
+      ${state.isCloudConnected ? `<button type="button" class="btn btn-outline btn-sm btn-block" id="pCloudSyncBtn" ${state.isSyncingCloud ? 'disabled' : ''}>${icon('refresh', 14)} ${state.isSyncingCloud ? 'Syncing Cloud...' : 'Sync Cloud Now'}</button>` : ''}
+    </div>
+
     <div class="card col" style="gap:10px">
       <div class="h3">Appearance</div>
       <div class="segmented" id="pThemeSeg">
@@ -5064,7 +5528,7 @@ function renderProfileView(
     <div class="card card-primary-soft col" style="gap:8px">
       <div class="row-between">
         <span class="h3">About & Developer</span>
-        <span class="micro" style="color:var(--primary);font-weight:700">v2.7.0</span>
+        <span class="micro" style="color:var(--primary);font-weight:700">v2.8.0</span>
       </div>
       <div class="micro">CampusPulse · Universal Student Edition</div>
       <div class="divider"></div>
@@ -5089,6 +5553,7 @@ function renderProfileView(
 
   container.querySelector('#pImportBtn').onclick = onOpenImport;
   container.querySelector('#pWeeklyBtn').onclick = onOpenWeeklyTimetable;
+  container.querySelector('#pCloudSyncBtn')?.addEventListener('click', onSyncCloud);
   container.querySelector('#pUpdateBtn').onclick = onCheckForUpdate;
   container.querySelector('#pSyncHolBtn').onclick = onSyncHolidays;
   container.querySelector('#pExportRecordBtn').onclick = () => {
@@ -5324,7 +5789,7 @@ function renderProfileView(
 
 
 const THEME_KEY = 'campuspulse_theme_mode';
-const WEB_VERSION_CODE = 12;
+const WEB_VERSION_CODE = 13;
 
 function applyTheme(mode) {
   const root = document.documentElement;
@@ -5457,7 +5922,7 @@ async function boot() {
           }
         );
       } else if (!silent) {
-        store.showToast(`You are on latest v2.7.0`);
+        store.showToast(`You are on latest v2.8.0`);
       }
     } catch {
       if (!silent) store.showToast('Unable to check updates');
@@ -5653,15 +6118,16 @@ async function boot() {
           navState.showingWeeklyTimetable = true;
           renderApp(store.getViewState());
         },
+        onSyncCloud: () => store.syncCloudNow({ silent: false }),
         onCheckForUpdate: () => checkForUpdate({ silent: false }),
         onSyncHolidays: () => store.syncHolidays({ silent: false }),
         onSaveRecord: () => {
-          const json = store.buildRecordExport('2.7.0');
+          const json = store.buildRecordExport('2.8.0');
           downloadFile(`campuspulse_record_${todayIso()}.json`, json, 'application/json');
           store.showToast('App record saved');
         },
         onShareRecord: async () => {
-          const json = store.buildRecordExport('2.7.0');
+          const json = store.buildRecordExport('2.8.0');
           const fileName = `campuspulse_record_${todayIso()}.json`;
           if (navigator.share) {
             try {

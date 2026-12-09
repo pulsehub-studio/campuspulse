@@ -23,10 +23,19 @@ import {
   statusesForClassType,
 } from '../domain/models.js';
 import { generateSalt, hashPassword, verifyPassword } from '../domain/passwordHasher.js';
+import {
+  cloudRefreshSession,
+  cloudSignIn,
+  cloudSignUp,
+  cloudUpdatePassword,
+  fetchCloudWorkspace,
+  pushCloudWorkspace,
+} from '../domain/supabaseClient.js';
 import { syncSlotsWithDays } from '../domain/timetableImporter.js';
 
 const STORAGE_KEY = 'campuspulse_web_db_v3';
 const SESSION_KEY = 'campuspulse_web_session_v3';
+const CLOUD_SESSION_KEY = 'campuspulse_cloud_session_v1';
 export const EMAIL_REGEX = /^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
 
 function createMemoryStorage() {
@@ -73,10 +82,27 @@ function fallbackNationalHolidays(regionCode, userId, includeLocal) {
 }
 
 export class CampusStore {
-  constructor(storage = getStorage()) {
+  constructor(
+    storage = getStorage(),
+    {
+      enableCloud = typeof window !== 'undefined' && Boolean(window.location?.protocol?.startsWith('http')),
+      cloudClient = null,
+    } = {}
+  ) {
     this.storage = storage;
+    this.enableCloud = enableCloud;
+    this.cloud = cloudClient || {
+      signUp: cloudSignUp,
+      signIn: cloudSignIn,
+      refreshSession: cloudRefreshSession,
+      updatePassword: cloudUpdatePassword,
+      fetchWorkspace: fetchCloudWorkspace,
+      pushWorkspace: pushCloudWorkspace,
+    };
     this.listeners = new Set();
     this.db = this._loadDb();
+    this._cloudPushTimer = null;
+    const cloudSess = this._readCloudSession();
     this.state = {
       initialized: false,
       hasRegisteredAccounts: this.db.users.length > 0,
@@ -85,6 +111,8 @@ export class CampusStore {
       logs: [],
       holidays: [],
       isSyncingHolidays: false,
+      isSyncingCloud: false,
+      isCloudConnected: Boolean(cloudSess?.accessToken && cloudSess?.userId),
       toast: null,
     };
   }
@@ -134,6 +162,124 @@ export class CampusStore {
     this._hydrateUser(user);
     if (user) {
       this.syncHolidays({ silent: true });
+      if (this.enableCloud && this.state.isCloudConnected) {
+        this.syncCloudNow({ silent: true });
+      }
+    }
+  }
+
+  _readCloudSession() {
+    try {
+      const raw = this.storage.getItem(CLOUD_SESSION_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  _saveCloudSession(session) {
+    if (!session) return;
+    this.storage.setItem(CLOUD_SESSION_KEY, JSON.stringify(session));
+    this.state.isCloudConnected = Boolean(session.accessToken && session.userId);
+  }
+
+  _clearCloudSession() {
+    this.storage.setItem(CLOUD_SESSION_KEY, JSON.stringify(null));
+    this.state.isCloudConnected = false;
+  }
+
+  async _withCloudSession(fn) {
+    const sess = this._readCloudSession();
+    if (!sess?.accessToken || !sess?.userId) {
+      throw new Error('Not signed in to cloud account.');
+    }
+    try {
+      return await fn(sess);
+    } catch (err) {
+      if ((err?.httpCode === 401 || err?.httpCode === 403) && sess.refreshToken) {
+        const refreshed = await this.cloud.refreshSession(sess.refreshToken);
+        const merged = {
+          userId: refreshed.userId || sess.userId,
+          email: refreshed.email || sess.email,
+          accessToken: refreshed.accessToken,
+          refreshToken: refreshed.refreshToken || sess.refreshToken,
+        };
+        this._saveCloudSession(merged);
+        return await fn(merged);
+      }
+      throw err;
+    }
+  }
+
+  async _pushWorkspaceDirect(userId) {
+    const rawUser = this.db.users.find((u) => u.id === userId);
+    if (!rawUser) return;
+    const subjects = this.db.subjects.filter((s) => s.userId === userId);
+    const subIds = new Set(subjects.map((s) => s.id));
+    const logs = this.db.logs.filter((l) => subIds.has(l.subjectId));
+    const holidays = this.db.holidays.filter((h) => h.userId === userId);
+    await this._withCloudSession((sess) =>
+      this.cloud.pushWorkspace({
+        accessToken: sess.accessToken,
+        cloudUserId: sess.userId,
+        user: rawUser,
+        subjects,
+        logs,
+        holidays,
+        appVersion: '2.8.0',
+      })
+    );
+  }
+
+  _pushCloudInBackground() {
+    if (!this.enableCloud || !this.state.user || !this.state.isCloudConnected) return;
+    const uid = this.state.user.id;
+    clearTimeout(this._cloudPushTimer);
+    this._cloudPushTimer = setTimeout(() => {
+      this._pushWorkspaceDirect(uid).catch(() => {});
+    }, 350);
+  }
+
+  async syncCloudNow({ silent = false } = {}) {
+    if (!this.enableCloud || !this.state.user || !this.state.isCloudConnected) return;
+    if (this.state.isSyncingCloud) return;
+    this.state.isSyncingCloud = true;
+    this._notify();
+    const uid = this.state.user.id;
+    try {
+      const cloudWs = await this._withCloudSession((sess) =>
+        this.cloud.fetchWorkspace(sess.accessToken, sess.userId)
+      );
+      if (!cloudWs) {
+        await this._pushWorkspaceDirect(uid);
+      } else {
+        const raw = this.db.users.find((u) => u.id === uid);
+        if (raw) {
+          raw.name = cloudWs.name || raw.name;
+          raw.rollNumber = cloudWs.rollNumber;
+          raw.college = cloudWs.college;
+          raw.semester = cloudWs.semester;
+          raw.defaultTargetPercent = cloudWs.defaultTargetPercent;
+          raw.holidayRegion = cloudWs.holidayRegion;
+          raw.includeLocalHolidays = cloudWs.includeLocalHolidays;
+        }
+        if (
+          cloudWs.record.subjects.length ||
+          cloudWs.record.logs.length ||
+          cloudWs.record.holidays.length
+        ) {
+          this.importAppRecord(cloudWs.record, 'replace_all', { skipCloudPush: true, silent: true });
+        } else {
+          this._saveDb();
+          this._hydrateUser(raw);
+        }
+      }
+      if (!silent) this.showToast('Cloud synced with Supabase');
+    } catch (e) {
+      if (!silent) this.showToast(e.message || 'Cloud sync unavailable');
+    } finally {
+      this.state.isSyncingCloud = false;
+      this._notify();
     }
   }
 
@@ -195,10 +341,11 @@ export class CampusStore {
     this._notify();
   }
 
-  _refreshCurrentUser() {
+  _refreshCurrentUser({ skipCloudPush = false } = {}) {
     if (!this.state.user) return;
     const raw = this.db.users.find((u) => u.id === this.state.user.id) || null;
     this._hydrateUser(raw);
+    if (!skipCloudPush) this._pushCloudInBackground();
   }
 
   showToast(message) {
@@ -298,9 +445,128 @@ export class CampusStore {
     };
   }
 
+  async _upsertLocalCloudUser({
+    email,
+    password,
+    name,
+    rollNumber = '',
+    college = '',
+    semester = 'Semester 1',
+    defaultTargetPercent = 75.0,
+    holidayRegion = HolidayRegion.IN.code,
+    includeLocalHolidays = true,
+  }) {
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    const now = nowIsoTimestamp();
+    const salt = generateSalt();
+    const passwordHash = await hashPassword(password, salt);
+    const region = holidayRegionFromCode(holidayRegion);
+    let userRow = this.db.users.find((u) => u.email === cleanEmail);
+    if (userRow) {
+      userRow.name = String(name || userRow.name).trim();
+      userRow.rollNumber = String(rollNumber ?? '').trim();
+      userRow.college = String(college ?? '').trim();
+      userRow.semester = String(semester ?? '').trim() || 'Semester 1';
+      userRow.passwordSalt = salt;
+      userRow.passwordHash = passwordHash;
+      userRow.defaultTargetPercent = normalizeTargetPercent(defaultTargetPercent);
+      userRow.holidayRegion = region.code;
+      userRow.includeLocalHolidays = Boolean(includeLocalHolidays);
+    } else {
+      userRow = {
+        id: this._allocId(),
+        name: String(name || cleanEmail.split('@')[0]).trim(),
+        email: cleanEmail,
+        rollNumber: String(rollNumber || '').trim(),
+        college: String(college || '').trim(),
+        semester: String(semester || '').trim() || 'Semester 1',
+        passwordSalt: salt,
+        passwordHash,
+        defaultTargetPercent: normalizeTargetPercent(defaultTargetPercent),
+        holidayRegion: region.code,
+        includeLocalHolidays: Boolean(includeLocalHolidays),
+        lastHolidaySync: '',
+        createdAt: now,
+      };
+      this.db.users.push(userRow);
+    }
+
+    const hasHolidays = this.db.holidays.some((h) => h.userId === userRow.id);
+    if (!hasHolidays) {
+      for (const h of fallbackNationalHolidays(region.code, userRow.id, Boolean(includeLocalHolidays))) {
+        this.db.holidays.push({ ...h, id: this._allocId(), userId: userRow.id });
+      }
+    }
+    this._saveDb();
+    return userRow;
+  }
+
   async login(email, password, rememberMe = true) {
     const cleanEmail = String(email || '').trim().toLowerCase();
     if (!cleanEmail || !password) throw new Error('Email and password are required.');
+
+    if (this.enableCloud) {
+      try {
+        const sess = await this.cloud.signIn(cleanEmail, password);
+        this._saveCloudSession(sess);
+        const cloudWs = await this.cloud.fetchWorkspace(sess.accessToken, sess.userId).catch(() => null);
+        const localExisting = this.db.users.find((u) => u.email === cleanEmail);
+        const userRow = await this._upsertLocalCloudUser({
+          email: cleanEmail,
+          password,
+          name: cloudWs?.name || localExisting?.name || cleanEmail.split('@')[0],
+          rollNumber: cloudWs ? cloudWs.rollNumber : localExisting?.rollNumber || '',
+          college: cloudWs ? cloudWs.college : localExisting?.college || '',
+          semester: cloudWs ? cloudWs.semester : localExisting?.semester || 'Semester 1',
+          defaultTargetPercent: cloudWs ? cloudWs.defaultTargetPercent : localExisting?.defaultTargetPercent ?? 75,
+          holidayRegion: cloudWs ? cloudWs.holidayRegion : localExisting?.holidayRegion || HolidayRegion.IN.code,
+          includeLocalHolidays: cloudWs ? cloudWs.includeLocalHolidays : localExisting?.includeLocalHolidays ?? true,
+        });
+        this._saveSession(userRow.id, rememberMe);
+        this._hydrateUser(userRow);
+        if (
+          cloudWs &&
+          (cloudWs.record.subjects.length || cloudWs.record.logs.length || cloudWs.record.holidays.length)
+        ) {
+          this.importAppRecord(cloudWs.record, 'replace_all', { skipCloudPush: true, silent: true });
+        } else {
+          await this._pushWorkspaceDirect(userRow.id).catch(() => {});
+        }
+        this.syncHolidays({ silent: true });
+        return this.state.user;
+      } catch (cloudErr) {
+        if (!cloudErr?.isNetworkError) {
+          const localRaw = this.db.users.find((u) => u.email === cleanEmail);
+          if (localRaw && (await verifyPassword(password, localRaw.passwordSalt, localRaw.passwordHash))) {
+            try {
+              const migSess = await this.cloud.signUp({
+                email: cleanEmail,
+                password,
+                name: localRaw.name,
+                rollNumber: localRaw.rollNumber,
+                college: localRaw.college,
+                semester: localRaw.semester,
+                defaultTargetPercent: localRaw.defaultTargetPercent,
+                holidayRegion: localRaw.holidayRegion,
+              });
+              this._saveCloudSession(migSess);
+              await this._pushWorkspaceDirect(localRaw.id).catch(() => {});
+              this._saveSession(localRaw.id, rememberMe);
+              this._hydrateUser(localRaw);
+              this.syncHolidays({ silent: true });
+              return this.state.user;
+            } catch (migErr) {
+              if (/already|registered/i.test(migErr?.message || '')) {
+                throw new Error('Incorrect password for your cloud account.');
+              }
+            }
+          } else if (!localRaw) {
+            throw new Error(cloudErr.message || 'Incorrect email or password.');
+          }
+        }
+      }
+    }
+
     const raw = this.db.users.find((u) => u.email === cleanEmail);
     if (!raw) throw new Error('No student account found for that email.');
     const ok = await verifyPassword(password, raw.passwordSalt, raw.passwordHash);
@@ -327,46 +593,49 @@ export class CampusStore {
     if (cleanName.length < 2) throw new Error('Please enter your full name.');
     if (!EMAIL_REGEX.test(cleanEmail)) throw new Error('Please enter a valid email address.');
     if (String(password || '').length < 6) throw new Error('Password must be at least 6 characters.');
-    if (this.db.users.some((u) => u.email === cleanEmail)) {
+
+    if (this.enableCloud) {
+      const sess = await this.cloud.signUp({
+        name: cleanName,
+        email: cleanEmail,
+        rollNumber,
+        college,
+        semester,
+        password,
+        defaultTargetPercent,
+        holidayRegion,
+      });
+      this._saveCloudSession(sess);
+    } else if (this.db.users.some((u) => u.email === cleanEmail)) {
       throw new Error('An account with this email already exists.');
     }
 
-    const now = nowIsoTimestamp();
-    const salt = generateSalt();
-    const passwordHash = await hashPassword(password, salt);
-    const userId = this._allocId();
-    const region = holidayRegionFromCode(holidayRegion);
-
-    const newUser = {
-      id: userId,
-      name: cleanName,
+    const newUser = await this._upsertLocalCloudUser({
       email: cleanEmail,
-      rollNumber: String(rollNumber || '').trim(),
-      college: String(college || '').trim(),
-      semester: String(semester || '').trim() || 'Semester 1',
-      passwordSalt: salt,
-      passwordHash,
-      defaultTargetPercent: normalizeTargetPercent(defaultTargetPercent),
-      holidayRegion: region.code,
+      password,
+      name: cleanName,
+      rollNumber,
+      college,
+      semester,
+      defaultTargetPercent,
+      holidayRegion,
       includeLocalHolidays: true,
-      lastHolidaySync: '',
-      createdAt: now,
-    };
-    this.db.users.push(newUser);
+    });
 
-    for (const h of fallbackNationalHolidays(region.code, userId, true)) {
-      this.db.holidays.push({ ...h, id: this._allocId(), userId });
+    if (this.enableCloud && this.state.isCloudConnected) {
+      await this._pushWorkspaceDirect(newUser.id).catch(() => {});
     }
 
-    this._saveDb();
-    this._saveSession(userId, rememberMe);
+    this._saveSession(newUser.id, rememberMe);
     this._hydrateUser(newUser);
     this.syncHolidays({ silent: true });
     return this.state.user;
   }
 
   logout() {
+    clearTimeout(this._cloudPushTimer);
     this._clearSession();
+    this._clearCloudSession();
     this._hydrateUser(null);
   }
 
@@ -385,6 +654,7 @@ export class CampusStore {
     raw.includeLocalHolidays = Boolean(includeLocalHolidays);
     this._saveDb();
     this._hydrateUser(raw);
+    this._pushCloudInBackground();
     this.showToast('Profile settings saved');
     if (prevRegion !== raw.holidayRegion || prevLocal !== raw.includeLocalHolidays) {
       this.syncHolidays({ silent: true });
@@ -400,6 +670,9 @@ export class CampusStore {
     if (!raw) throw new Error('Account not found.');
     const ok = await verifyPassword(currentPassword, raw.passwordSalt, raw.passwordHash);
     if (!ok) throw new Error('Current password is incorrect.');
+    if (this.enableCloud && this.state.isCloudConnected) {
+      await this._withCloudSession((sess) => this.cloud.updatePassword(sess.accessToken, newPassword));
+    }
     const salt = generateSalt();
     const hash = await hashPassword(newPassword, salt);
     raw.passwordSalt = salt;
@@ -774,7 +1047,7 @@ export class CampusStore {
     );
   }
 
-  importAppRecord(record, mode = 'merge_all') {
+  importAppRecord(record, mode = 'merge_all', { skipCloudPush = false, silent = false } = {}) {
     if (!this.state.user || !record) return { subjects: 0, logs: 0 };
     const uid = this.state.user.id;
     const now = nowIsoTimestamp();
@@ -911,12 +1184,14 @@ export class CampusStore {
     }
 
     this._saveDb();
-    this._refreshCurrentUser();
-    this.showToast(
-      mode === 'subjects_only'
-        ? `Imported ${importedSubjects} subject${importedSubjects === 1 ? '' : 's'}`
-        : `Imported ${importedSubjects} subject${importedSubjects === 1 ? '' : 's'} & ${importedLogs} log${importedLogs === 1 ? '' : 's'}`
-    );
+    this._refreshCurrentUser({ skipCloudPush });
+    if (!silent) {
+      this.showToast(
+        mode === 'subjects_only'
+          ? `Imported ${importedSubjects} subject${importedSubjects === 1 ? '' : 's'}`
+          : `Imported ${importedSubjects} subject${importedSubjects === 1 ? '' : 's'} & ${importedLogs} log${importedLogs === 1 ? '' : 's'}`
+      );
+    }
     return { subjects: importedSubjects, logs: importedLogs };
   }
 

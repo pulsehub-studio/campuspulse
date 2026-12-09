@@ -2,6 +2,13 @@
 
 All notable **PulseHub** releases for **CampusPulse** (Android APK & Web App / PWA) are documented here.
 
+## [v2.8.0] — 2026-12-09
+
+### Added
+- **Seamless Cloud Login & Multi-Device Sync (Supabase):** Students now create one account (Email + Password) and sign in with those **exact same credentials** across **Android APK, Web PWA, and new phone installs**. Attendance logs, subjects, Mon–Sat schedules, baselines, and custom holidays sync automatically over HTTPS (`student_workspaces` protected by strict PostgreSQL Row-Level Security).
+- **Offline-First Resilience & Auto-Migration:** Previously created offline local accounts (`v2.6.0`/`v2.7.0`) automatically migrate to your cloud workspace on first Sign In in `v2.8.0`; offline classroom tracking continues working seamlessly without internet and pushes to cloud automatically once online.
+- **Cloud Sync Status Card:** Added live cloud sync indicator & **Sync Cloud Now** button in Profile across Android and Web.
+
 ## [v2.7.0] — 2026-12-09
 
 ### Added & Polished

@@ -1,8 +1,8 @@
 {
-  "latestVersionCode": 12,
-  "latestVersionName": "2.7.0",
-  "apkUrl": "https://github.com/pulsehub-studio/campuspulse/releases/latest/download/CampusPulse-v2.7.0.apk",
-  "releaseNotes": "CampusPulse v2.7.0: Buttery-smooth swipeable tabs & spring screen transitions on Android APK, plus AES-256 encrypted Account Backup (.cpbackup) to restore your exact login credentials & attendance across APK reinstalls and Web PWA.",
+  "latestVersionCode": 13,
+  "latestVersionName": "2.8.0",
+  "apkUrl": "https://github.com/pulsehub-studio/campuspulse/releases/latest/download/CampusPulse-v2.8.0.apk",
+  "releaseNotes": "CampusPulse v2.8.0: Automatic Supabase cloud account login & multi-device sync! Use the exact same Email & Password across Android APK, Web PWA, and new installs—plus offline fallback and automatic cloud sync.",
   "forceUpdate": false,
   "updatedAt": "2026-12-09"
 }

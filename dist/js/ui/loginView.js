@@ -14,7 +14,7 @@ export function renderLoginView(root, modalRoot, { store, state }) {
         <div class="col" style="align-items:center;text-align:center;gap:8px;margin-bottom:4px">
           ${logoSvg(74)}
           <h1 class="h1" style="margin-top:6px">CampusPulse</h1>
-          <p class="muted" style="margin:0">Smart Attendance & Timetable for All College Students</p>
+          <p class="muted" style="margin:0">One cloud account works across Android APK &amp; Web PWA</p>
         </div>
 
         <div class="card col" style="gap:14px">

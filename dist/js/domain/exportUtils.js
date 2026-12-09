@@ -46,7 +46,7 @@ export function buildAttendanceCsv(user, subjects, logs) {
   return lines.join('\n') + '\n';
 }
 
-export function buildAppRecordJson(user, subjects, logs, holidays = [], appVersion = '2.7.0') {
+export function buildAppRecordJson(user, subjects, logs, holidays = [], appVersion = '2.8.0') {
   const subjectsById = new Map(subjects.map((s) => [s.id, s]));
   const payload = {
     schema: 'campuspulse-record-v1',

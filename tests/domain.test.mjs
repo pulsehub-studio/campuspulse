@@ -281,3 +281,80 @@ test('CampusStore: zero preloaded accounts/subjects, quickMark updates in place,
   const relogged = await freshStore.login('rohan@college.edu', 'password123', true);
   assert.equal(relogged.email, 'rohan@college.edu');
 });
+
+test('CampusStore cloud signUp, cross-device login & automatic workspace sync', async () => {
+  const cloudDb = new Map();
+  let pushCount = 0;
+  const mockCloud = {
+    async signUp({ email }) {
+      return { userId: 'cloud-uid-1', email, accessToken: 'tok-1', refreshToken: 'ref-1' };
+    },
+    async signIn(email) {
+      return { userId: 'cloud-uid-1', email, accessToken: 'tok-2', refreshToken: 'ref-2' };
+    },
+    async refreshSession() {
+      return { userId: 'cloud-uid-1', accessToken: 'tok-3', refreshToken: 'ref-3' };
+    },
+    async updatePassword() {},
+    async fetchWorkspace(_tok, uid) {
+      return cloudDb.get(uid) || null;
+    },
+    async pushWorkspace({ cloudUserId, user, subjects, logs, holidays }) {
+      pushCount++;
+      cloudDb.set(cloudUserId, {
+        userId: cloudUserId,
+        email: user.email,
+        name: user.name,
+        rollNumber: user.rollNumber,
+        college: user.college,
+        semester: user.semester,
+        defaultTargetPercent: user.defaultTargetPercent,
+        holidayRegion: user.holidayRegion,
+        includeLocalHolidays: user.includeLocalHolidays,
+        record: {
+          schema: 'campuspulse-record-v1',
+          subjects: subjects.map((s) => ({ ...s })),
+          logs: logs.map((l) => ({
+            subjectCode: subjects.find((s) => s.id === l.subjectId)?.code || '',
+            subjectName: subjects.find((s) => s.id === l.subjectId)?.name || '',
+            date: l.date,
+            classType: l.classType,
+            status: l.status,
+            note: l.note,
+          })),
+          holidays: holidays.filter((h) => h.isCustom),
+        },
+        updatedAt: '2026-12-09T12:00:00Z',
+      });
+    },
+  };
+
+  // Device 1: Register and add subject
+  const dev1 = new CampusStore(undefined, { enableCloud: true, cloudClient: mockCloud });
+  await dev1.init();
+  await dev1.register({
+    name: 'Premjit',
+    email: 'student@college.edu',
+    semester: 'Semester 7',
+    password: 'password123',
+  });
+  dev1.upsertSubject({
+    code: 'BP701T',
+    name: 'Instrumental Methods of Analysis',
+    hasTheory: true,
+    hasPractical: false,
+    scheduleDays: [1, 2, 3, 4],
+  });
+  await dev1._pushWorkspaceDirect(dev1.getViewState().user.id);
+  assert.ok(pushCount >= 2);
+  assert.equal(cloudDb.get('cloud-uid-1').record.subjects.length, 1);
+
+  // Device 2 (fresh browser / reinstalled APK): Sign in with exact same ID & password -> gets profile & subjects automatically!
+  const dev2 = new CampusStore(undefined, { enableCloud: true, cloudClient: mockCloud });
+  await dev2.init();
+  const logged = await dev2.login('student@college.edu', 'password123', true);
+  assert.equal(logged.name, 'Premjit');
+  assert.equal(dev2.getViewState().isCloudConnected, true);
+  assert.equal(dev2.getViewState().subjects.length, 1);
+  assert.equal(dev2.getViewState().subjects[0].code, 'BP701T');
+});

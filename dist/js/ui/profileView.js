@@ -14,6 +14,7 @@ export function renderProfileView(
     onChangePassword,
     onOpenImport,
     onOpenWeeklyTimetable,
+    onSyncCloud,
     onCheckForUpdate,
     onSyncHolidays,
     onSaveRecord,
@@ -101,6 +102,15 @@ export function renderProfileView(
       </button>
     </div>
 
+    <div class="card col" style="gap:8px">
+      <div class="row-between">
+        <span class="h3">Cloud Account Sync</span>
+        <span class="micro" style="color:${state.isCloudConnected ? 'var(--primary)' : 'var(--muted)'};font-weight:700">${state.isCloudConnected ? 'Connected' : 'Offline Cache'}</span>
+      </div>
+      <div class="muted">${state.isCloudConnected ? `Signed in as ${escapeHtml(user.email)}. Changes sync automatically between Android APK &amp; Web PWA.` : 'Sign out and Sign In while online to link automatic cloud sync across Android APK &amp; Web PWA.'}</div>
+      ${state.isCloudConnected ? `<button type="button" class="btn btn-outline btn-sm btn-block" id="pCloudSyncBtn" ${state.isSyncingCloud ? 'disabled' : ''}>${icon('refresh', 14)} ${state.isSyncingCloud ? 'Syncing Cloud...' : 'Sync Cloud Now'}</button>` : ''}
+    </div>
+
     <div class="card col" style="gap:10px">
       <div class="h3">Appearance</div>
       <div class="segmented" id="pThemeSeg">
@@ -138,7 +148,7 @@ export function renderProfileView(
     <div class="card card-primary-soft col" style="gap:8px">
       <div class="row-between">
         <span class="h3">About & Developer</span>
-        <span class="micro" style="color:var(--primary);font-weight:700">v2.7.0</span>
+        <span class="micro" style="color:var(--primary);font-weight:700">v2.8.0</span>
       </div>
       <div class="micro">CampusPulse · Universal Student Edition</div>
       <div class="divider"></div>
@@ -163,6 +173,7 @@ export function renderProfileView(
 
   container.querySelector('#pImportBtn').onclick = onOpenImport;
   container.querySelector('#pWeeklyBtn').onclick = onOpenWeeklyTimetable;
+  container.querySelector('#pCloudSyncBtn')?.addEventListener('click', onSyncCloud);
   container.querySelector('#pUpdateBtn').onclick = onCheckForUpdate;
   container.querySelector('#pSyncHolBtn').onclick = onSyncHolidays;
   container.querySelector('#pExportRecordBtn').onclick = () => {
