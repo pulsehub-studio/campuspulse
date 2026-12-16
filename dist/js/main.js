@@ -18,7 +18,7 @@ import { renderTimetableImportView } from './ui/timetableImportView.js';
 import { renderWeeklyTimetableView } from './ui/weeklyTimetableView.js';
 
 const THEME_KEY = 'campuspulse_theme_mode';
-const WEB_VERSION_CODE = 15;
+const WEB_VERSION_CODE = 16;
 
 function applyTheme(mode) {
   const root = document.documentElement;

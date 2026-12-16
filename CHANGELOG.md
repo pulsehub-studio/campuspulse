@@ -2,6 +2,12 @@
 
 All notable **PulseHub Studio** releases for **CampusPulse** (Android APK & Web App / PWA) are documented here.
 
+## [v2.9.1] — 2026-12-16
+
+### Fixed & Hardened
+- **Play Protect & Play Store Compliance**: Removed `REQUEST_INSTALL_PACKAGES` and internal APK package-installer code cleanly; Update prompts now open verified `https://` release links directly in the browser.
+- **Polish**: Fixed notification permission preview handling and eliminated remaining Kotlin compiler warnings.
+
 ## [v2.9.0] — 2026-12-16
 
 ### Added & Hardened

@@ -195,7 +195,7 @@ export async function fetchCloudWorkspace(accessToken, cloudUserId) {
   };
 }
 
-export async function pushCloudWorkspace({ accessToken, cloudUserId, user, subjects, logs, holidays, appVersion = '2.9.0' }) {
+export async function pushCloudWorkspace({ accessToken, cloudUserId, user, subjects, logs, holidays, appVersion = '2.9.1' }) {
   const recJson = JSON.parse(buildAppRecordJson(user, subjects, logs, holidays, appVersion));
   const res = await sbFetch(`${TABLE_ENDPOINT}?on_conflict=user_id`, {
     method: 'POST',

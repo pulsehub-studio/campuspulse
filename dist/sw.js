@@ -1,4 +1,4 @@
-const CACHE_NAME = 'campuspulse-pwa-v2.9.0';
+const CACHE_NAME = 'campuspulse-pwa-v2.9.1';
 const CORE_ASSETS = [
   './',
   './index.html',

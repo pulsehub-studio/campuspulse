@@ -228,7 +228,7 @@ export class CampusStore {
         subjects,
         logs,
         holidays,
-        appVersion: '2.9.0',
+        appVersion: '2.9.1',
       })
     );
   }

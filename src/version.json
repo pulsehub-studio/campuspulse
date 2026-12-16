@@ -1,8 +1,8 @@
 {
-  "latestVersionCode": 15,
-  "latestVersionName": "2.9.0",
-  "apkUrl": "https://github.com/pulsehub-studio/campuspulse/releases/latest/download/CampusPulse-v2.9.0.apk",
-  "releaseNotes": "CampusPulse v2.9.0: Multi-ABI support (32-bit & 64-bit Indian budget devices), release hardening, PulseHub Studio branding, Terms & Conditions, Permanent Account Deletion, and Daily Smart Attendance & Morning/Holiday Reminders.",
+  "latestVersionCode": 16,
+  "latestVersionName": "2.9.1",
+  "apkUrl": "https://github.com/pulsehub-studio/campuspulse/releases/latest/download/CampusPulse-v2.9.1.apk",
+  "releaseNotes": "CampusPulse v2.9.1: Removed REQUEST_INSTALL_PACKAGES & internal APK installer for Play Protect & Play Store safety; keeps Multi-ABI support, Terms & Privacy, Permanent Account Deletion, and Daily Smart Reminders.",
   "forceUpdate": false,
   "updatedAt": "2026-12-16"
 }
