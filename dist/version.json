@@ -1,8 +1,8 @@
 {
-  "latestVersionCode": 14,
-  "latestVersionName": "2.8.1",
-  "apkUrl": "https://github.com/pulsehub-studio/campuspulse/releases/latest/download/CampusPulse-v2.8.1.apk",
-  "releaseNotes": "CampusPulse v2.8.1: Live Supabase cloud sync active (`GRANT` permission verified), automatic foreground/tab-focus sync across APK & Web PWA, and local-to-cloud merge protection.",
+  "latestVersionCode": 15,
+  "latestVersionName": "2.9.0",
+  "apkUrl": "https://github.com/pulsehub-studio/campuspulse/releases/latest/download/CampusPulse-v2.9.0.apk",
+  "releaseNotes": "CampusPulse v2.9.0: Multi-ABI support (32-bit & 64-bit Indian budget devices), release hardening, PulseHub Studio branding, Terms & Conditions, Permanent Account Deletion, and Daily Smart Attendance & Morning/Holiday Reminders.",
   "forceUpdate": false,
-  "updatedAt": "2026-12-09"
+  "updatedAt": "2026-12-16"
 }

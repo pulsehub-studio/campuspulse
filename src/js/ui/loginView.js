@@ -1,7 +1,7 @@
 import { isEncryptedBackup } from '../domain/accountBackup.js';
 import { HolidayRegion } from '../domain/models.js';
 import { icon, logoSvg } from '../icons.js';
-import { escapeHtml, openPasswordPromptModal } from './components.js';
+import { escapeHtml, openPasswordPromptModal, openTermsModal } from './components.js';
 
 export function renderLoginView(root, modalRoot, { store, state }) {
   let mode = state?.hasRegisteredAccounts ? 'login' : 'register';
@@ -65,7 +65,10 @@ export function renderLoginView(root, modalRoot, { store, state }) {
         </div>
 
         <p class="micro" style="text-align:center">
-          Developed by Premjit Choudhury · pconline.in@gmail.com
+          PulseHub Studio ·
+          <button type="button" id="loginTermsBtn" style="background:none;border:0;padding:0;color:var(--primary);font:inherit;font-weight:600;cursor:pointer;text-decoration:underline">
+            Terms &amp; Privacy
+          </button>
         </p>
       </div>
     `;
@@ -108,6 +111,7 @@ export function renderLoginView(root, modalRoot, { store, state }) {
     };
 
     const backupInput = root.querySelector('#restoreBackupFile');
+    root.querySelector('#loginTermsBtn').onclick = () => openTermsModal(modalRoot);
     root.querySelector('#restoreBackupBtn').onclick = () => backupInput.click();
     backupInput.onchange = async (e) => {
       const file = e.target.files?.[0];

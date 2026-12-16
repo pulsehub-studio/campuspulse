@@ -28,6 +28,7 @@ import {
   cloudSignIn,
   cloudSignUp,
   cloudUpdatePassword,
+  deleteCloudAccount,
   fetchCloudWorkspace,
   pushCloudWorkspace,
 } from '../domain/supabaseClient.js';
@@ -96,6 +97,7 @@ export class CampusStore {
       signIn: cloudSignIn,
       refreshSession: cloudRefreshSession,
       updatePassword: cloudUpdatePassword,
+      deleteAccount: deleteCloudAccount,
       fetchWorkspace: fetchCloudWorkspace,
       pushWorkspace: pushCloudWorkspace,
     };
@@ -226,7 +228,7 @@ export class CampusStore {
         subjects,
         logs,
         holidays,
-        appVersion: '2.8.1',
+        appVersion: '2.9.0',
       })
     );
   }
@@ -642,6 +644,52 @@ export class CampusStore {
     this._clearSession();
     this._clearCloudSession();
     this._hydrateUser(null);
+  }
+
+  async deleteAccount(password) {
+    if (!this.state.user) throw new Error('Not signed in.');
+    const rawUser = this.db.users.find((u) => u.id === this.state.user.id);
+    if (!rawUser) throw new Error('Account not found.');
+    if (!password) throw new Error('Enter your password to confirm deletion.');
+
+    const verifiedLocally = await verifyPassword(password, rawUser.passwordSalt, rawUser.passwordHash);
+    let fullAuthDeleted = true;
+
+    if (this.enableCloud && this.state.isCloudConnected) {
+      let freshSess;
+      try {
+        freshSess = await this.cloud.signIn(rawUser.email, password);
+      } catch (err) {
+        if (err?.isNetworkError) {
+          throw new Error('Connect to the internet to permanently delete your cloud account.');
+        }
+        throw new Error(err?.message || 'Incorrect password.');
+      }
+      const res = await this.cloud.deleteAccount({
+        accessToken: freshSess.accessToken,
+        cloudUserId: freshSess.userId,
+      });
+      fullAuthDeleted = Boolean(res?.fullAuthDeleted);
+    } else if (!verifiedLocally) {
+      throw new Error('Incorrect password.');
+    }
+
+    clearTimeout(this._cloudPushTimer);
+    const uid = rawUser.id;
+    const ownedSubjectIds = new Set(this.db.subjects.filter((s) => s.userId === uid).map((s) => s.id));
+    this.db.logs = this.db.logs.filter((l) => !ownedSubjectIds.has(l.subjectId));
+    this.db.subjects = this.db.subjects.filter((s) => s.userId !== uid);
+    this.db.holidays = this.db.holidays.filter((h) => h.userId !== uid);
+    this.db.users = this.db.users.filter((u) => u.id !== uid);
+    this._saveDb();
+    this._clearSession();
+    this._clearCloudSession();
+    this._hydrateUser(null);
+    this.showToast(
+      fullAuthDeleted
+        ? 'Account & all cloud/local data permanently deleted'
+        : 'Cloud workspace & local account deleted'
+    );
   }
 
   updateProfile({ name, rollNumber, college, semester, defaultTargetPercent, holidayRegion, includeLocalHolidays }) {

@@ -428,7 +428,7 @@ export function openAddHolidayModal(modalRoot, { initialDate = todayIso(), onSav
 
 export function openPasswordPromptModal(
   modalRoot,
-  { title, subtitle, confirmLabel = 'Continue', onSubmit }
+  { title, subtitle, confirmLabel = 'Continue', isDestructive = false, onSubmit }
 ) {
   const html = `
     <div class="row-between">
@@ -441,7 +441,7 @@ export function openPasswordPromptModal(
       <input type="password" class="input" id="pwPromptInput" placeholder="Enter your password" autocomplete="current-password"/>
     </div>
     <div id="pwPromptErr" class="micro" style="color:var(--red)"></div>
-    <button type="button" class="btn btn-primary btn-block" id="pwPromptConfirm">${escapeHtml(confirmLabel)}</button>
+    <button type="button" class="btn ${isDestructive ? 'btn-danger' : 'btn-primary'} btn-block" id="pwPromptConfirm">${escapeHtml(confirmLabel)}</button>
   `;
   openModal(modalRoot, html, (sheet, close) => {
     const input = sheet.querySelector('#pwPromptInput');
@@ -466,5 +466,33 @@ export function openPasswordPromptModal(
         btn.textContent = confirmLabel;
       }
     };
+  });
+}
+
+export function openTermsModal(modalRoot) {
+  const html = `
+    <div class="row-between">
+      <h2 class="h2">Terms, Conditions &amp; Privacy</h2>
+      <button type="button" class="icon-btn" id="mClose" style="transform:rotate(45deg)">${icon('plus', 18)}</button>
+    </div>
+    <div class="col" style="gap:10px;max-height:58vh;overflow:auto;padding-right:4px">
+      <div class="micro" style="color:var(--primary);font-weight:700">PulseHub Studio · CampusPulse</div>
+      <p class="muted" style="margin:0">CampusPulse is a free student attendance &amp; timetable utility built with AI assistance under PulseHub Studio. By creating an account or using the app, you agree to the following:</p>
+      <div style="font-weight:700;font-size:13px">1. Academic Accuracy</div>
+      <p class="muted" style="margin:0">Attendance %, safe-skip counts, and holiday calendars are personal tracking aids only. Always verify official records with your college ERP.</p>
+      <div style="font-weight:700;font-size:13px">2. Privacy &amp; Cloud Sync</div>
+      <p class="muted" style="margin:0">Only the profile fields you enter and your subjects, timetable, logs, and holidays are stored over HTTPS in Supabase so your Android APK &amp; Web PWA stay synced. Zero third-party ads or data sales.</p>
+      <div style="font-weight:700;font-size:13px">3. Complete Account Deletion</div>
+      <p class="muted" style="margin:0">You can export your data or permanently erase your account and all synced cloud + local data anytime via Profile → Delete Account Permanently.</p>
+      <div class="micro">Support: pconline.in@gmail.com</div>
+    </div>
+    <div class="grid-2">
+      <a href="./terms.html" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="text-decoration:none">Full Web Page</a>
+      <button type="button" class="btn btn-primary btn-sm" id="termsCloseBtn">Close</button>
+    </div>
+  `;
+  openModal(modalRoot, html, (sheet, close) => {
+    sheet.querySelector('#mClose').onclick = close;
+    sheet.querySelector('#termsCloseBtn').onclick = close;
   });
 }

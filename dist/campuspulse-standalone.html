@@ -2126,6 +2126,32 @@ async function cloudUpdatePassword(accessToken, newPassword) {
     throw new CloudAuthError(msg, { httpCode: res.status });
   }
 }
+async function deleteCloudAccount({ accessToken, cloudUserId }) {
+  const rpcRes = await sbFetch(`${SUPABASE_URL}/rest/v1/rpc/delete_my_account`, {
+    method: 'POST',
+    bearerToken: accessToken,
+    body: {},
+  });
+  if (rpcRes.ok) {
+    return { fullAuthDeleted: true };
+  }
+  const rpcMsg = await parseError(rpcRes, '');
+  const missingRpc = rpcRes.status === 404 || /PGRST202/i.test(rpcMsg);
+  if (!missingRpc) {
+    throw new CloudAuthError(rpcMsg || `Could not delete cloud account (HTTP ${rpcRes.status}).`, {
+      httpCode: rpcRes.status,
+    });
+  }
+  const delRes = await sbFetch(`${TABLE_ENDPOINT}?user_id=eq.${encodeURIComponent(cloudUserId)}`, {
+    method: 'DELETE',
+    bearerToken: accessToken,
+  });
+  if (!delRes.ok) {
+    const delMsg = await parseError(delRes, `Could not erase cloud workspace (HTTP ${delRes.status}).`);
+    throw new CloudAuthError(delMsg, { httpCode: delRes.status });
+  }
+  return { fullAuthDeleted: false };
+}
 async function fetchCloudWorkspace(accessToken, cloudUserId) {
   const res = await sbFetch(`${TABLE_ENDPOINT}?user_id=eq.${encodeURIComponent(cloudUserId)}&select=*&limit=1`, {
     method: 'GET',
@@ -2157,7 +2183,7 @@ async function fetchCloudWorkspace(accessToken, cloudUserId) {
     updatedAt: row.updated_at || '',
   };
 }
-async function pushCloudWorkspace({ accessToken, cloudUserId, user, subjects, logs, holidays, appVersion = '2.8.1' }) {
+async function pushCloudWorkspace({ accessToken, cloudUserId, user, subjects, logs, holidays, appVersion = '2.9.0' }) {
   const recJson = JSON.parse(buildAppRecordJson(user, subjects, logs, holidays, appVersion));
   const res = await sbFetch(`${TABLE_ENDPOINT}?on_conflict=user_id`, {
     method: 'POST',
@@ -2256,6 +2282,7 @@ class CampusStore {
       signIn: cloudSignIn,
       refreshSession: cloudRefreshSession,
       updatePassword: cloudUpdatePassword,
+      deleteAccount: deleteCloudAccount,
       fetchWorkspace: fetchCloudWorkspace,
       pushWorkspace: pushCloudWorkspace,
     };
@@ -2386,7 +2413,7 @@ class CampusStore {
         subjects,
         logs,
         holidays,
-        appVersion: '2.8.1',
+        appVersion: '2.9.0',
       })
     );
   }
@@ -2802,6 +2829,52 @@ class CampusStore {
     this._clearSession();
     this._clearCloudSession();
     this._hydrateUser(null);
+  }
+
+  async deleteAccount(password) {
+    if (!this.state.user) throw new Error('Not signed in.');
+    const rawUser = this.db.users.find((u) => u.id === this.state.user.id);
+    if (!rawUser) throw new Error('Account not found.');
+    if (!password) throw new Error('Enter your password to confirm deletion.');
+
+    const verifiedLocally = await verifyPassword(password, rawUser.passwordSalt, rawUser.passwordHash);
+    let fullAuthDeleted = true;
+
+    if (this.enableCloud && this.state.isCloudConnected) {
+      let freshSess;
+      try {
+        freshSess = await this.cloud.signIn(rawUser.email, password);
+      } catch (err) {
+        if (err?.isNetworkError) {
+          throw new Error('Connect to the internet to permanently delete your cloud account.');
+        }
+        throw new Error(err?.message || 'Incorrect password.');
+      }
+      const res = await this.cloud.deleteAccount({
+        accessToken: freshSess.accessToken,
+        cloudUserId: freshSess.userId,
+      });
+      fullAuthDeleted = Boolean(res?.fullAuthDeleted);
+    } else if (!verifiedLocally) {
+      throw new Error('Incorrect password.');
+    }
+
+    clearTimeout(this._cloudPushTimer);
+    const uid = rawUser.id;
+    const ownedSubjectIds = new Set(this.db.subjects.filter((s) => s.userId === uid).map((s) => s.id));
+    this.db.logs = this.db.logs.filter((l) => !ownedSubjectIds.has(l.subjectId));
+    this.db.subjects = this.db.subjects.filter((s) => s.userId !== uid);
+    this.db.holidays = this.db.holidays.filter((h) => h.userId !== uid);
+    this.db.users = this.db.users.filter((u) => u.id !== uid);
+    this._saveDb();
+    this._clearSession();
+    this._clearCloudSession();
+    this._hydrateUser(null);
+    this.showToast(
+      fullAuthDeleted
+        ? 'Account & all cloud/local data permanently deleted'
+        : 'Cloud workspace & local account deleted'
+    );
   }
 
   updateProfile({ name, rollNumber, college, semester, defaultTargetPercent, holidayRegion, includeLocalHolidays }) {
@@ -3898,7 +3971,7 @@ function openAddHolidayModal(modalRoot, { initialDate = todayIso(), onSave }) {
 }
 function openPasswordPromptModal(
   modalRoot,
-  { title, subtitle, confirmLabel = 'Continue', onSubmit }
+  { title, subtitle, confirmLabel = 'Continue', isDestructive = false, onSubmit }
 ) {
   const html = `
     <div class="row-between">
@@ -3911,7 +3984,7 @@ function openPasswordPromptModal(
       <input type="password" class="input" id="pwPromptInput" placeholder="Enter your password" autocomplete="current-password"/>
     </div>
     <div id="pwPromptErr" class="micro" style="color:var(--red)"></div>
-    <button type="button" class="btn btn-primary btn-block" id="pwPromptConfirm">${escapeHtml(confirmLabel)}</button>
+    <button type="button" class="btn ${isDestructive ? 'btn-danger' : 'btn-primary'} btn-block" id="pwPromptConfirm">${escapeHtml(confirmLabel)}</button>
   `;
   openModal(modalRoot, html, (sheet, close) => {
     const input = sheet.querySelector('#pwPromptInput');
@@ -3936,6 +4009,33 @@ function openPasswordPromptModal(
         btn.textContent = confirmLabel;
       }
     };
+  });
+}
+function openTermsModal(modalRoot) {
+  const html = `
+    <div class="row-between">
+      <h2 class="h2">Terms, Conditions &amp; Privacy</h2>
+      <button type="button" class="icon-btn" id="mClose" style="transform:rotate(45deg)">${icon('plus', 18)}</button>
+    </div>
+    <div class="col" style="gap:10px;max-height:58vh;overflow:auto;padding-right:4px">
+      <div class="micro" style="color:var(--primary);font-weight:700">PulseHub Studio · CampusPulse</div>
+      <p class="muted" style="margin:0">CampusPulse is a free student attendance &amp; timetable utility built with AI assistance under PulseHub Studio. By creating an account or using the app, you agree to the following:</p>
+      <div style="font-weight:700;font-size:13px">1. Academic Accuracy</div>
+      <p class="muted" style="margin:0">Attendance %, safe-skip counts, and holiday calendars are personal tracking aids only. Always verify official records with your college ERP.</p>
+      <div style="font-weight:700;font-size:13px">2. Privacy &amp; Cloud Sync</div>
+      <p class="muted" style="margin:0">Only the profile fields you enter and your subjects, timetable, logs, and holidays are stored over HTTPS in Supabase so your Android APK &amp; Web PWA stay synced. Zero third-party ads or data sales.</p>
+      <div style="font-weight:700;font-size:13px">3. Complete Account Deletion</div>
+      <p class="muted" style="margin:0">You can export your data or permanently erase your account and all synced cloud + local data anytime via Profile → Delete Account Permanently.</p>
+      <div class="micro">Support: pconline.in@gmail.com</div>
+    </div>
+    <div class="grid-2">
+      <a href="./terms.html" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="text-decoration:none">Full Web Page</a>
+      <button type="button" class="btn btn-primary btn-sm" id="termsCloseBtn">Close</button>
+    </div>
+  `;
+  openModal(modalRoot, html, (sheet, close) => {
+    sheet.querySelector('#mClose').onclick = close;
+    sheet.querySelector('#termsCloseBtn').onclick = close;
   });
 }
 
@@ -4003,7 +4103,10 @@ function renderLoginView(root, modalRoot, { store, state }) {
         </div>
 
         <p class="micro" style="text-align:center">
-          Developed by Premjit Choudhury · pconline.in@gmail.com
+          PulseHub Studio ·
+          <button type="button" id="loginTermsBtn" style="background:none;border:0;padding:0;color:var(--primary);font:inherit;font-weight:600;cursor:pointer;text-decoration:underline">
+            Terms &amp; Privacy
+          </button>
         </p>
       </div>
     `;
@@ -4046,6 +4149,7 @@ function renderLoginView(root, modalRoot, { store, state }) {
     };
 
     const backupInput = root.querySelector('#restoreBackupFile');
+    root.querySelector('#loginTermsBtn').onclick = () => openTermsModal(modalRoot);
     root.querySelector('#restoreBackupBtn').onclick = () => backupInput.click();
     backupInput.onchange = async (e) => {
       const file = e.target.files?.[0];
@@ -5408,6 +5512,7 @@ function renderProfileView(
     onExportEncryptedBackup,
     onRestoreEncryptedBackup,
     onClearWorkspace,
+    onDeleteAccount,
     onChangeTheme,
     onLogout,
   }
@@ -5532,26 +5637,28 @@ function renderProfileView(
 
     <div class="card card-primary-soft col" style="gap:8px">
       <div class="row-between">
-        <span class="h3">About & Developer</span>
-        <span class="micro" style="color:var(--primary);font-weight:700">v2.8.1</span>
+        <span class="h3">About PulseHub Studio</span>
+        <span class="micro" style="color:var(--primary);font-weight:700">v2.9.0</span>
       </div>
       <div class="micro">CampusPulse · Universal Student Edition</div>
       <div class="divider"></div>
-      <div style="font-weight:700;font-size:15px">Premjit Choudhury</div>
-      <div class="muted" style="line-height:1.45">Independent software developer building minimal, reliable mobile & web apps that make everyday college life and attendance tracking effortless.</div>
+      <div style="font-weight:700;font-size:15px">PulseHub Studio</div>
+      <div class="muted" style="line-height:1.45">Student productivity tools built with AI assistance to make everyday college attendance and timetable tracking effortless.</div>
       <div class="grid-2">
         <a href="mailto:pconline.in@gmail.com" class="btn btn-outline btn-sm" style="text-decoration:none">
-          ${icon('mail', 15)} Email Dev
+          ${icon('mail', 15)} Support
         </a>
         <button type="button" class="btn btn-outline btn-sm" id="pUpdateBtn">${icon('refresh', 15)} Check Update</button>
       </div>
-      <a href="https://github.com/pulsehub-studio/campuspulse/releases/latest" target="_blank" rel="noopener" class="btn btn-primary btn-sm btn-block" style="text-decoration:none">
+      <button type="button" class="btn btn-outline btn-sm btn-block" id="pTermsBtn">Terms, Conditions &amp; Privacy Policy</button>
+      <a href="https://github.com/pulsehub-studio/campuspulse/releases/latest/download/CampusPulse-v2.9.0.apk" target="_blank" rel="noopener" class="btn btn-primary btn-sm btn-block" style="text-decoration:none">
         ${icon('download', 15)} Download Latest Android APK
       </a>
     </div>
 
     <div class="card col" style="gap:10px">
       <button type="button" class="btn btn-danger-outline btn-block" id="pClearBtn">${icon('trash', 15)} Clear All Subjects & Logs</button>
+      <button type="button" class="btn btn-danger-outline btn-block" id="pDeleteAccountBtn">${icon('trash', 15)} Delete Account Permanently</button>
       <button type="button" class="btn btn-danger btn-block" id="pLogoutBtn">${icon('logout', 15)} Sign Out</button>
     </div>
   `;
@@ -5560,6 +5667,7 @@ function renderProfileView(
   container.querySelector('#pWeeklyBtn').onclick = onOpenWeeklyTimetable;
   container.querySelector('#pCloudSyncBtn')?.addEventListener('click', onSyncCloud);
   container.querySelector('#pUpdateBtn').onclick = onCheckForUpdate;
+  container.querySelector('#pTermsBtn').onclick = () => openTermsModal(modalRoot);
   container.querySelector('#pSyncHolBtn').onclick = onSyncHolidays;
   container.querySelector('#pExportRecordBtn').onclick = () => {
     openModal(
@@ -5777,6 +5885,17 @@ function renderProfileView(
       }
     );
   };
+
+  container.querySelector('#pDeleteAccountBtn').onclick = () => {
+    openPasswordPromptModal(modalRoot, {
+      title: 'Delete Account Permanently?',
+      subtitle:
+        'This permanently deletes your account, profile, timetable, attendance logs, and cloud data from our database. This cannot be undone.',
+      confirmLabel: 'Delete Forever',
+      isDestructive: true,
+      onSubmit: async (pw) => onDeleteAccount(pw),
+    });
+  };
 }
 
 
@@ -5794,7 +5913,7 @@ function renderProfileView(
 
 
 const THEME_KEY = 'campuspulse_theme_mode';
-const WEB_VERSION_CODE = 14;
+const WEB_VERSION_CODE = 15;
 
 function applyTheme(mode) {
   const root = document.documentElement;
@@ -6173,6 +6292,7 @@ async function boot() {
         },
         onRestoreEncryptedBackup: (rawText, password) => store.restoreEncryptedAccountBackup(rawText, password, true),
         onClearWorkspace: () => store.clearWorkspace(),
+        onDeleteAccount: (password) => store.deleteAccount(password),
         onChangeTheme: (mode) => {
           themeMode = mode;
           applyTheme(mode);

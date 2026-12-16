@@ -1,6 +1,15 @@
 # Changelog
 
-All notable **PulseHub** releases for **CampusPulse** (Android APK & Web App / PWA) are documented here.
+All notable **PulseHub Studio** releases for **CampusPulse** (Android APK & Web App / PWA) are documented here.
+
+## [v2.9.0] — 2026-12-16
+
+### Added & Hardened
+- **Multi-ABI Compatibility (`armeabi-v7a` + `arm64-v8a`)**: Bundled native Compose path binaries for both 32-bit and 64-bit budget Android phones across India.
+- **Release Hardening**: Targeted stable SDK `36`, stripped `DebugProbesKt.bin`, removed `assets/DEVELOPER.txt`, disabled `META-INF/version-control-info.textproto`, and restricted `resources.arsc` locales cleanly.
+- **PulseHub Studio Branding & Terms Section**: Replaced personal authorship strings across Login, Profile, and Web (`terms.html` + in-app Terms, Conditions & Privacy dialogs).
+- **Complete Account Deletion**: Added password-confirmed **Delete Account Permanently** across Android & Web (`delete_my_account` RPC + workspace/local wipe).
+- **Daily Smart Attendance & Morning/Holiday Reminders**: Added battery-friendly local reminders (daily fresh morning wake-up / holiday lines + post-last-theory class attendance check) with Profile toggle & preview.
 
 ## [v2.8.1] — 2026-12-09
 

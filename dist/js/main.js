@@ -18,7 +18,7 @@ import { renderTimetableImportView } from './ui/timetableImportView.js';
 import { renderWeeklyTimetableView } from './ui/weeklyTimetableView.js';
 
 const THEME_KEY = 'campuspulse_theme_mode';
-const WEB_VERSION_CODE = 14;
+const WEB_VERSION_CODE = 15;
 
 function applyTheme(mode) {
   const root = document.documentElement;
@@ -397,6 +397,7 @@ async function boot() {
         },
         onRestoreEncryptedBackup: (rawText, password) => store.restoreEncryptedAccountBackup(rawText, password, true),
         onClearWorkspace: () => store.clearWorkspace(),
+        onDeleteAccount: (password) => store.deleteAccount(password),
         onChangeTheme: (mode) => {
           themeMode = mode;
           applyTheme(mode);

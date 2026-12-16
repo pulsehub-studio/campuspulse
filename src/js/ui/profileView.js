@@ -2,7 +2,7 @@ import { isEncryptedBackup } from '../domain/accountBackup.js';
 import { HolidayRegion } from '../domain/models.js';
 import { parseRecordInput } from '../domain/exportUtils.js';
 import { icon } from '../icons.js';
-import { escapeHtml, openModal, openPasswordPromptModal } from './components.js';
+import { escapeHtml, openModal, openPasswordPromptModal, openTermsModal } from './components.js';
 
 export function renderProfileView(
   container,
@@ -23,6 +23,7 @@ export function renderProfileView(
     onExportEncryptedBackup,
     onRestoreEncryptedBackup,
     onClearWorkspace,
+    onDeleteAccount,
     onChangeTheme,
     onLogout,
   }
@@ -147,26 +148,28 @@ export function renderProfileView(
 
     <div class="card card-primary-soft col" style="gap:8px">
       <div class="row-between">
-        <span class="h3">About & Developer</span>
-        <span class="micro" style="color:var(--primary);font-weight:700">v2.8.1</span>
+        <span class="h3">About PulseHub Studio</span>
+        <span class="micro" style="color:var(--primary);font-weight:700">v2.9.0</span>
       </div>
       <div class="micro">CampusPulse · Universal Student Edition</div>
       <div class="divider"></div>
-      <div style="font-weight:700;font-size:15px">Premjit Choudhury</div>
-      <div class="muted" style="line-height:1.45">Independent software developer building minimal, reliable mobile & web apps that make everyday college life and attendance tracking effortless.</div>
+      <div style="font-weight:700;font-size:15px">PulseHub Studio</div>
+      <div class="muted" style="line-height:1.45">Student productivity tools built with AI assistance to make everyday college attendance and timetable tracking effortless.</div>
       <div class="grid-2">
         <a href="mailto:pconline.in@gmail.com" class="btn btn-outline btn-sm" style="text-decoration:none">
-          ${icon('mail', 15)} Email Dev
+          ${icon('mail', 15)} Support
         </a>
         <button type="button" class="btn btn-outline btn-sm" id="pUpdateBtn">${icon('refresh', 15)} Check Update</button>
       </div>
-      <a href="https://github.com/pulsehub-studio/campuspulse/releases/latest" target="_blank" rel="noopener" class="btn btn-primary btn-sm btn-block" style="text-decoration:none">
+      <button type="button" class="btn btn-outline btn-sm btn-block" id="pTermsBtn">Terms, Conditions &amp; Privacy Policy</button>
+      <a href="https://github.com/pulsehub-studio/campuspulse/releases/latest/download/CampusPulse-v2.9.0.apk" target="_blank" rel="noopener" class="btn btn-primary btn-sm btn-block" style="text-decoration:none">
         ${icon('download', 15)} Download Latest Android APK
       </a>
     </div>
 
     <div class="card col" style="gap:10px">
       <button type="button" class="btn btn-danger-outline btn-block" id="pClearBtn">${icon('trash', 15)} Clear All Subjects & Logs</button>
+      <button type="button" class="btn btn-danger-outline btn-block" id="pDeleteAccountBtn">${icon('trash', 15)} Delete Account Permanently</button>
       <button type="button" class="btn btn-danger btn-block" id="pLogoutBtn">${icon('logout', 15)} Sign Out</button>
     </div>
   `;
@@ -175,6 +178,7 @@ export function renderProfileView(
   container.querySelector('#pWeeklyBtn').onclick = onOpenWeeklyTimetable;
   container.querySelector('#pCloudSyncBtn')?.addEventListener('click', onSyncCloud);
   container.querySelector('#pUpdateBtn').onclick = onCheckForUpdate;
+  container.querySelector('#pTermsBtn').onclick = () => openTermsModal(modalRoot);
   container.querySelector('#pSyncHolBtn').onclick = onSyncHolidays;
   container.querySelector('#pExportRecordBtn').onclick = () => {
     openModal(
@@ -391,5 +395,16 @@ export function renderProfileView(
         };
       }
     );
+  };
+
+  container.querySelector('#pDeleteAccountBtn').onclick = () => {
+    openPasswordPromptModal(modalRoot, {
+      title: 'Delete Account Permanently?',
+      subtitle:
+        'This permanently deletes your account, profile, timetable, attendance logs, and cloud data from our database. This cannot be undone.',
+      confirmLabel: 'Delete Forever',
+      isDestructive: true,
+      onSubmit: async (pw) => onDeleteAccount(pw),
+    });
   };
 }

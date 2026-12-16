@@ -1,7 +1,8 @@
-const CACHE_NAME = 'campuspulse-pwa-v2.8.1';
+const CACHE_NAME = 'campuspulse-pwa-v2.9.0';
 const CORE_ASSETS = [
   './',
   './index.html',
+  './terms.html',
   './manifest.webmanifest',
   './styles/app.css',
   './icons/apple-touch-icon.png',

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CampusPulse — Terms, Conditions & Privacy Policy</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+      --accent: #818cf8;
+      --border: #334155;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #f8fafc;
+        --card: #ffffff;
+        --text: #0f172a;
+        --muted: #475569;
+        --accent: #4f46e5;
+        --border: #e2e8f0;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 24px 16px 48px;
+    }
+    main {
+      max-width: 720px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px 24px;
+    }
+    h1 { margin: 0 0 6px; font-size: 24px; }
+    .sub { color: var(--accent); font-weight: 600; font-size: 14px; margin-bottom: 20px; }
+    h2 { font-size: 16px; margin: 20px 0 6px; }
+    p, li { color: var(--muted); font-size: 14px; }
+    a { color: var(--accent); }
+    .back {
+      display: inline-block;
+      margin-top: 20px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Terms, Conditions &amp; Privacy Policy</h1>
+    <div class="sub">PulseHub Studio · CampusPulse (Android &amp; Web PWA)</div>
+    <p>
+      CampusPulse is a free student attendance and timetable tracking utility created with AI assistance under <strong>PulseHub Studio</strong>.
+      By creating an account or using the app or website, you agree to the terms below.
+    </p>
+
+    <h2>1. Academic Disclaimer</h2>
+    <p>
+      Attendance percentages, safe-skip counts, and holiday calendars are personal planning estimates. Always verify your official attendance status directly with your college or university portal.
+    </p>
+
+    <h2>2. Data Collection &amp; Cloud Sync</h2>
+    <ul>
+      <li>When you sign up or sign in, we store only the account details you provide (name, email, optional roll number, college, semester) and your synced timetable, subjects, attendance logs, and holidays in Supabase over HTTPS.</li>
+      <li>CampusPulse has zero third-party ad networks, zero analytics trackers, and never sells or rents student data.</li>
+      <li>Local offline copies stay on your device so classrooms without internet continue working seamlessly.</li>
+    </ul>
+
+    <h2>3. Device Reminders &amp; Updates</h2>
+    <p>
+      On Android, optional daily morning/holiday notifications and post-last-theory attendance reminders are computed locally from your saved schedule and can be disabled anytime inside Profile.
+    </p>
+
+    <h2>4. Permanent Account &amp; Data Deletion</h2>
+    <p>
+      You can delete your account and all synced cloud + local data anytime directly inside the app via
+      <strong>Profile → Delete Account Permanently</strong> (password-confirmed), or email
+      <a href="mailto:pconline.in@gmail.com">pconline.in@gmail.com</a> from your registered address to request manual removal.
+    </p>
+
+    <a class="back" href="./index.html">← Back to CampusPulse Web App</a>
+  </main>
+</body>
+</html>

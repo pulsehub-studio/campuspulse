@@ -289,7 +289,10 @@ test('CampusStore cloud signUp, cross-device login & automatic workspace sync', 
     async signUp({ email }) {
       return { userId: 'cloud-uid-1', email, accessToken: 'tok-1', refreshToken: 'ref-1' };
     },
-    async signIn(email) {
+    async signIn(email, password) {
+      if (password && password !== 'password123') {
+        throw new Error('Incorrect password.');
+      }
       return { userId: 'cloud-uid-1', email, accessToken: 'tok-2', refreshToken: 'ref-2' };
     },
     async refreshSession() {
@@ -357,4 +360,20 @@ test('CampusStore cloud signUp, cross-device login & automatic workspace sync', 
   assert.equal(dev2.getViewState().isCloudConnected, true);
   assert.equal(dev2.getViewState().subjects.length, 1);
   assert.equal(dev2.getViewState().subjects[0].code, 'BP701T');
+
+  // Add deleteAccount mock and verify wrong password blocks deletion while valid password wipes both cloud & local state
+  let deletedCloudUid = null;
+  mockCloud.deleteAccount = async ({ cloudUserId }) => {
+    deletedCloudUid = cloudUserId;
+    cloudDb.delete(cloudUserId);
+    return { fullAuthDeleted: true };
+  };
+  await assert.rejects(() => dev2.deleteAccount('wrongpass'), /Incorrect password/);
+  assert.ok(dev2.getViewState().user);
+
+  await dev2.deleteAccount('password123');
+  assert.equal(deletedCloudUid, 'cloud-uid-1');
+  assert.equal(cloudDb.has('cloud-uid-1'), false);
+  assert.equal(dev2.getViewState().user, null);
+  assert.equal(dev2.getViewState().hasRegisteredAccounts, false);
 });

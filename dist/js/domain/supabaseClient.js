@@ -136,6 +136,33 @@ export async function cloudUpdatePassword(accessToken, newPassword) {
   }
 }
 
+export async function deleteCloudAccount({ accessToken, cloudUserId }) {
+  const rpcRes = await sbFetch(`${SUPABASE_URL}/rest/v1/rpc/delete_my_account`, {
+    method: 'POST',
+    bearerToken: accessToken,
+    body: {},
+  });
+  if (rpcRes.ok) {
+    return { fullAuthDeleted: true };
+  }
+  const rpcMsg = await parseError(rpcRes, '');
+  const missingRpc = rpcRes.status === 404 || /PGRST202/i.test(rpcMsg);
+  if (!missingRpc) {
+    throw new CloudAuthError(rpcMsg || `Could not delete cloud account (HTTP ${rpcRes.status}).`, {
+      httpCode: rpcRes.status,
+    });
+  }
+  const delRes = await sbFetch(`${TABLE_ENDPOINT}?user_id=eq.${encodeURIComponent(cloudUserId)}`, {
+    method: 'DELETE',
+    bearerToken: accessToken,
+  });
+  if (!delRes.ok) {
+    const delMsg = await parseError(delRes, `Could not erase cloud workspace (HTTP ${delRes.status}).`);
+    throw new CloudAuthError(delMsg, { httpCode: delRes.status });
+  }
+  return { fullAuthDeleted: false };
+}
+
 export async function fetchCloudWorkspace(accessToken, cloudUserId) {
   const res = await sbFetch(`${TABLE_ENDPOINT}?user_id=eq.${encodeURIComponent(cloudUserId)}&select=*&limit=1`, {
     method: 'GET',
@@ -168,7 +195,7 @@ export async function fetchCloudWorkspace(accessToken, cloudUserId) {
   };
 }
 
-export async function pushCloudWorkspace({ accessToken, cloudUserId, user, subjects, logs, holidays, appVersion = '2.8.1' }) {
+export async function pushCloudWorkspace({ accessToken, cloudUserId, user, subjects, logs, holidays, appVersion = '2.9.0' }) {
   const recJson = JSON.parse(buildAppRecordJson(user, subjects, logs, holidays, appVersion));
   const res = await sbFetch(`${TABLE_ENDPOINT}?on_conflict=user_id`, {
     method: 'POST',
