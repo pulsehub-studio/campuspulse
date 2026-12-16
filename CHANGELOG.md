@@ -2,6 +2,13 @@
 
 All notable **PulseHub Studio** releases for **CampusPulse** (Android APK & Web App / PWA) are documented here.
 
+## [v2.9.2] — 2026-12-16
+
+### Fixed
+- **Present / Absent Logging Bug**: Replaced custom `Modifier.composed` click modifier on quick-mark buttons with native Material `Surface(onClick)` + instant press scale & ripple feedback.
+- **Database Locking & Offline Sync Safety**: Converted `CampusDatabaseHelper` into a WAL-enabled singleton, detached `NotificationScheduler` from re-opening SQLite on UI updates with `runCatching` guards, wired `quickMarkToday` to background cloud push, and protected unpushed offline marks from being overwritten on resume pulls.
+- **Midnight / Rapid Tap Fixes**: Passed live `todayIso` via state and added snackbar nonce dismissal so repeated taps always reflect immediately.
+
 ## [v2.9.1] — 2026-12-16
 
 ### Fixed & Hardened

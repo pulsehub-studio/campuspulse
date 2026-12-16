@@ -2183,7 +2183,7 @@ async function fetchCloudWorkspace(accessToken, cloudUserId) {
     updatedAt: row.updated_at || '',
   };
 }
-async function pushCloudWorkspace({ accessToken, cloudUserId, user, subjects, logs, holidays, appVersion = '2.9.1' }) {
+async function pushCloudWorkspace({ accessToken, cloudUserId, user, subjects, logs, holidays, appVersion = '2.9.2' }) {
   const recJson = JSON.parse(buildAppRecordJson(user, subjects, logs, holidays, appVersion));
   const res = await sbFetch(`${TABLE_ENDPOINT}?on_conflict=user_id`, {
     method: 'POST',
@@ -2413,7 +2413,7 @@ class CampusStore {
         subjects,
         logs,
         holidays,
-        appVersion: '2.9.1',
+        appVersion: '2.9.2',
       })
     );
   }
@@ -5638,7 +5638,7 @@ function renderProfileView(
     <div class="card card-primary-soft col" style="gap:8px">
       <div class="row-between">
         <span class="h3">About PulseHub Studio</span>
-        <span class="micro" style="color:var(--primary);font-weight:700">v2.9.1</span>
+        <span class="micro" style="color:var(--primary);font-weight:700">v2.9.2</span>
       </div>
       <div class="micro">CampusPulse · Universal Student Edition</div>
       <div class="divider"></div>
@@ -5651,7 +5651,7 @@ function renderProfileView(
         <button type="button" class="btn btn-outline btn-sm" id="pUpdateBtn">${icon('refresh', 15)} Check Update</button>
       </div>
       <button type="button" class="btn btn-outline btn-sm btn-block" id="pTermsBtn">Terms, Conditions &amp; Privacy Policy</button>
-      <a href="https://github.com/pulsehub-studio/campuspulse/releases/latest/download/CampusPulse-v2.9.1.apk" target="_blank" rel="noopener" class="btn btn-primary btn-sm btn-block" style="text-decoration:none">
+      <a href="https://github.com/pulsehub-studio/campuspulse/releases/latest/download/CampusPulse-v2.9.2.apk" target="_blank" rel="noopener" class="btn btn-primary btn-sm btn-block" style="text-decoration:none">
         ${icon('download', 15)} Download Latest Android APK
       </a>
     </div>
@@ -5913,7 +5913,7 @@ function renderProfileView(
 
 
 const THEME_KEY = 'campuspulse_theme_mode';
-const WEB_VERSION_CODE = 16;
+const WEB_VERSION_CODE = 17;
 
 function applyTheme(mode) {
   const root = document.documentElement;

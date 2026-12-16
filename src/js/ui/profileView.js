@@ -149,7 +149,7 @@ export function renderProfileView(
     <div class="card card-primary-soft col" style="gap:8px">
       <div class="row-between">
         <span class="h3">About PulseHub Studio</span>
-        <span class="micro" style="color:var(--primary);font-weight:700">v2.9.1</span>
+        <span class="micro" style="color:var(--primary);font-weight:700">v2.9.2</span>
       </div>
       <div class="micro">CampusPulse · Universal Student Edition</div>
       <div class="divider"></div>
@@ -162,7 +162,7 @@ export function renderProfileView(
         <button type="button" class="btn btn-outline btn-sm" id="pUpdateBtn">${icon('refresh', 15)} Check Update</button>
       </div>
       <button type="button" class="btn btn-outline btn-sm btn-block" id="pTermsBtn">Terms, Conditions &amp; Privacy Policy</button>
-      <a href="https://github.com/pulsehub-studio/campuspulse/releases/latest/download/CampusPulse-v2.9.1.apk" target="_blank" rel="noopener" class="btn btn-primary btn-sm btn-block" style="text-decoration:none">
+      <a href="https://github.com/pulsehub-studio/campuspulse/releases/latest/download/CampusPulse-v2.9.2.apk" target="_blank" rel="noopener" class="btn btn-primary btn-sm btn-block" style="text-decoration:none">
         ${icon('download', 15)} Download Latest Android APK
       </a>
     </div>

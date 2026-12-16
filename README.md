@@ -1,8 +1,8 @@
-# PulseHub Studio · CampusPulse (`v2.9.1`)
+# PulseHub Studio · CampusPulse (`v2.9.2`)
 
 [![PulseHub App Portal](https://img.shields.io/badge/PulseHub-App%20Directory-0F172A?style=for-the-badge)](https://pulsehub-studio.github.io/campuspulse/apps/)
 [![Live Web App (PWA)](https://img.shields.io/badge/PWA-Live%20Web%20App-4F46E5?style=for-the-badge&logo=googlechrome&logoColor=white)](https://pulsehub-studio.github.io/campuspulse/)
-[![Android APK v2.9.1](https://img.shields.io/badge/Android%20APK-v2.9.1-10B981?style=for-the-badge&logo=android&logoColor=white)](https://github.com/pulsehub-studio/campuspulse/releases/latest/download/CampusPulse-v2.9.1.apk)
+[![Android APK v2.9.2](https://img.shields.io/badge/Android%20APK-v2.9.2-10B981?style=for-the-badge&logo=android&logoColor=white)](https://github.com/pulsehub-studio/campuspulse/releases/latest/download/CampusPulse-v2.9.2.apk)
 [![Latest Release](https://img.shields.io/github/v/release/pulsehub-studio/campuspulse?style=for-the-badge&color=0EA5E9)](https://github.com/pulsehub-studio/campuspulse/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-64748B?style=for-the-badge)](./LICENSE)
 
@@ -14,19 +14,19 @@
 
 | Channel | Link | Notes |
 | --- | --- | --- |
-| **Android APK (Native)** | [**Download `CampusPulse-v2.9.1.apk`**](https://github.com/pulsehub-studio/campuspulse/releases/latest/download/CampusPulse-v2.9.1.apk) | Android 7.0+ (`armeabi-v7a` + `arm64-v8a`), R8 release-signed, no installer permission, smart reminders, cloud login & offline sync |
+| **Android APK (Native)** | [**Download `CampusPulse-v2.9.2.apk`**](https://github.com/pulsehub-studio/campuspulse/releases/latest/download/CampusPulse-v2.9.2.apk) | Android 7.0+ (`armeabi-v7a` + `arm64-v8a`), R8 release-signed, no installer permission, smart reminders, cloud login & offline sync |
 | **iPhone 15+ / Desktop PWA** | [**Launch Live Web App**](https://pulsehub-studio.github.io/campuspulse/) | iOS Safari → **Share → Add to Home Screen** (`offline + cloud sync`) |
 | **PulseHub App Directory** | [**Open PulseHub Portal**](https://pulsehub-studio.github.io/campuspulse/apps/) | Clean storefront & installer guide for all PulseHub releases |
 | **Terms & Privacy** | [**Read Terms & Privacy Policy**](https://pulsehub-studio.github.io/campuspulse/terms.html) | Transparent privacy & self-service account deletion policy |
-| **Offline HTML Bundle** | Included in [**GitHub Releases (`v2.9.1`)**](https://github.com/pulsehub-studio/campuspulse/releases/tag/v2.9.1) | Self-contained `campuspulse-standalone.html` |
+| **Offline HTML Bundle** | Included in [**GitHub Releases (`v2.9.2`)**](https://github.com/pulsehub-studio/campuspulse/releases/tag/v2.9.2) | Self-contained `campuspulse-standalone.html` |
 | **User Guide & Terms (PDF)** | [**Download `CampusPulse-User-Guide-v2.8.0.pdf`**](https://pulsehub-studio.github.io/campuspulse/CampusPulse-User-Guide-v2.8.0.pdf) | Step-by-step plain-English handbook, daily usage, privacy & T&C *(also attached in GitHub Releases)* |
 
 ---
 
-## Android APK Installation & User Guide (`v2.9.1`)
+## Android APK Installation & User Guide (`v2.9.2`)
 
 ### 1. Download & Install the APK
-1. Tap [**Download `CampusPulse-v2.9.1.apk`**](https://github.com/pulsehub-studio/campuspulse/releases/latest/download/CampusPulse-v2.9.1.apk) above (or from the **Assets** list on the [Releases page](https://github.com/pulsehub-studio/campuspulse/releases/latest)).
+1. Tap [**Download `CampusPulse-v2.9.2.apk`**](https://github.com/pulsehub-studio/campuspulse/releases/latest/download/CampusPulse-v2.9.2.apk) above (or from the **Assets** list on the [Releases page](https://github.com/pulsehub-studio/campuspulse/releases/latest)).
 2. Open the downloaded `.apk` file from your browser downloads or Android **Files / Downloads** app.
 3. **First-time sideload permission:** If Android shows *"For your security, your phone isn't allowed to install unknown apps"*, tap **Settings → Allow from this source**, return, and tap **Install**. *(Note: `v2.8.0` updates seamlessly over `v2.6.0`/`v2.7.0` using our release key and enables `INTERNET` only over HTTPS.)*
 
